@@ -15,6 +15,11 @@
    - 1.5 WeakHashMap
    - 1.6 IdentityHashMap
    - 1.7 EnumMap
+   - 1.8 NavigableMap in Anger — Range Queries That Replace Loops
+   - 1.9 Choosing a Map — The Complete Decision Matrix
+   - 1.10 ConcurrentHashMap — Atomicity Boundaries & the Java 8 Bulk API
+   - 1.11 ConcurrentSkipListMap — Sorted and Concurrent
+   - 1.12 Building an LRU Cache — The Full Walkthrough
 2. [Queue & Deque Implementations](#2-queue--deque-implementations)
    - 2.1 Queue Interface
    - 2.2 PriorityQueue (Min-Heap Internals)
@@ -22,6 +27,10 @@
    - 2.4 ArrayDeque (Circular Array Internals)
    - 2.5 BlockingQueue (Preview)
    - 2.6 Which Queue When?
+   - 2.7 Stack vs ArrayDeque vs LinkedList — Pick ArrayDeque
+   - 2.8 PriorityQueue — Tracing the Heap, and the Three Traps
+   - 2.9 Every Queue Implementation, Compared
+   - 2.10 Converting Between Collections, Arrays and Maps
 3. [Generics Deep Dive](#3-generics-deep-dive)
    - 3.1 Why Generics Exist
    - 3.2 Generic Classes & Interfaces
@@ -31,7 +40,16 @@
    - 3.6 PECS Principle (Producer Extends, Consumer Super)
    - 3.7 Type Erasure — What Happens at Compile Time
    - 3.8 Generics Restrictions
-4. [Common Mistakes & Anti-Patterns](#4-common-mistakes--anti-patterns)
+   - 3.9 Type Inference — How the Compiler Fills in the Blanks
+   - 3.10 Bridge Methods — The Synthetic Methods Erasure Creates
+   - 3.11 Generic Arrays, Varargs & Heap Pollution
+   - 3.12 Recursive Generic Bounds — `<T extends Comparable<T>>`
+   - 3.13 Reading Real Generic Signatures
+   - 3.14 Generics Scenario Workshop
+   - 3.15 Wildcard Capture & the Helper-Method Idiom
+   - 3.16 Generic Type Bounds With Multiple Constraints
+   - 3.17 What Type Erasure Removes — and What It Keeps
+4. [Common Mistakes & Anti-Patterns (10)](#4-common-mistakes--anti-patterns)
 5. [Interview Questions & Answers (60+)](#5-interview-questions--answers)
 
 ---
@@ -373,6 +391,425 @@ deptMap.put(Department.NEUROLOGY, neurologyPatients);
 
 ---
 
+### 1.8 `NavigableMap` in Anger — Range Queries That Replace Loops
+
+The navigation API looks like trivia until you see what it replaces. Every method below turns an O(n) scan into an O(log n) tree descent.
+
+#### Range Views Are Live Views
+
+```java
+TreeMap<LocalDate, Integer> admissionsByDate = new TreeMap<>();
+admissionsByDate.put(LocalDate.of(2026, 8, 1), 12);
+admissionsByDate.put(LocalDate.of(2026, 8, 5), 8);
+admissionsByDate.put(LocalDate.of(2026, 8, 9), 15);
+admissionsByDate.put(LocalDate.of(2026, 8, 14), 4);
+
+// All admissions in the first fortnight — O(log n) to locate, then iterate the range
+SortedMap<LocalDate, Integer> firstHalf =
+    admissionsByDate.subMap(LocalDate.of(2026, 8, 1), LocalDate.of(2026, 8, 15));
+
+// Inclusive/exclusive control on BOTH ends (NavigableMap overload)
+NavigableMap<LocalDate, Integer> inclusive =
+    admissionsByDate.subMap(LocalDate.of(2026, 8, 1), true,
+                            LocalDate.of(2026, 8, 14), true);   // both ends included
+```
+
+> [!CAUTION]
+> **`subMap`, `headMap` and `tailMap` return live views, not copies** — exactly like `List.subList` (Day 4 §2.9). Writing to the view writes to the `TreeMap`, and writing a key *outside* the range throws `IllegalArgumentException: key out of range`. Iterating a view while structurally modifying the parent throws `ConcurrentModificationException`.
+
+| Method | Default bound behaviour |
+|--------|------------------------|
+| `headMap(k)` | keys **<** k (exclusive) |
+| `headMap(k, true)` | keys **≤** k |
+| `tailMap(k)` | keys **≥** k (inclusive) |
+| `tailMap(k, false)` | keys **>** k |
+| `subMap(a, b)` | `[a, b)` — low inclusive, high exclusive |
+| `subMap(a, ia, b, ib)` | fully controlled |
+
+> [!IMPORTANT]
+> **Remember the asymmetry: `headMap` is exclusive by default, `tailMap` is inclusive.** It mirrors `subMap(a, b)` being `[a, b)`, which in turn mirrors `String.substring` and `List.subList`. Java is consistent about half-open ranges — but candidates still guess wrong roughly half the time.
+
+#### The Four Navigation Methods, Side by Side
+
+```java
+TreeMap<Integer, String> tiers = new TreeMap<>();
+tiers.put(0, "Standard"); tiers.put(50, "Silver");
+tiers.put(100, "Gold");   tiers.put(500, "Platinum");
+```
+
+| Call | Meaning | Result for key = 100 | Result for key = 75 |
+|------|---------|---------------------|---------------------|
+| `lowerKey(k)` | greatest key **strictly <** k | `50` | `50` |
+| `floorKey(k)` | greatest key **≤** k | `100` | `50` |
+| `ceilingKey(k)` | smallest key **≥** k | `100` | `100` |
+| `higherKey(k)` | smallest key **strictly >** k | `500` | `100` |
+
+```java
+// ⭐ The "which tier does this score fall into?" pattern — one call, O(log n)
+public String tierFor(int score) {
+    Map.Entry<Integer, String> e = tiers.floorEntry(score);
+    return e == null ? "Unranked" : e.getValue();
+}
+tierFor(0);    // "Standard"
+tierFor(87);   // "Silver"    ← floor of 87 is 50
+tierFor(1000); // "Platinum"
+```
+
+> [!TIP]
+> **This is the canonical `TreeMap` interview answer.** "When would you use a `TreeMap` over a `HashMap`?" — *"When I need range queries or nearest-key lookups. A rate table, a tier table, or a time-series where I need 'the most recent reading at or before time T'. With a `HashMap` that is an O(n) scan; with a `TreeMap`'s `floorEntry` it is O(log n)."*
+
+#### Entry-Returning and Polling Variants
+
+```java
+tiers.firstEntry();        // 0=Standard    — smallest, without removing
+tiers.lastEntry();         // 500=Platinum
+tiers.pollFirstEntry();    // 0=Standard    — smallest, AND removes it
+tiers.pollLastEntry();     // 500=Platinum  — largest,  AND removes it
+tiers.descendingMap();     // a reverse-ordered VIEW
+tiers.navigableKeySet();   // NavigableSet view of the keys
+tiers.descendingKeySet();  // keys, largest first
+```
+
+> [!NOTE]
+> **Prefer the `*Entry` forms over the `*Key` forms when you need the value too.** `floorEntry(k)` is one tree descent; `floorKey(k)` followed by `get(key)` is two. And the `Entry` form distinguishes "no such key" (`null` entry) from "key maps to null" — which `TreeMap` permits for values, though not for keys.
+
+---
+
+### 1.9 Choosing a `Map` — The Complete Decision Matrix
+
+| | `HashMap` | `LinkedHashMap` | `TreeMap` | `Hashtable` | `ConcurrentHashMap` | `EnumMap` | `WeakHashMap` | `IdentityHashMap` |
+|---|---|---|---|---|---|---|---|---|
+| **Ordering** | None | Insertion or access | Sorted by key | None | None | Ordinal | None | None |
+| **get/put** | O(1) | O(1) | O(log n) | O(1) | O(1) | O(1) | O(1) | O(1) |
+| **null key** | ✅ one | ✅ one | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| **null value** | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ | ✅ |
+| **Thread-safe** | ❌ | ❌ | ❌ | ✅ coarse | ✅ fine-grained | ❌ | ❌ | ❌ |
+| **Key comparison** | `equals` | `equals` | `compareTo` | `equals` | `equals` | ordinal | `equals` | **`==`** |
+| **Backing structure** | Bucket array | Buckets + linked list | Red-black tree | Bucket array | Buckets + CAS | Plain array | Buckets + `WeakReference` | Two-slot open addressing |
+| **Extra memory per entry** | Baseline | +2 references | Highest (tree nodes) | Baseline | Baseline | **Lowest** | + reference queue | Low |
+
+#### Memory Footprint — Roughly, Per Entry (64-bit JVM, compressed oops)
+
+```
+HashMap.Node          ≈ 32 bytes  (header 12 + hash 4 + key ref 4 + value ref 4 + next 4, padded)
+LinkedHashMap.Entry   ≈ 40 bytes  (Node + before/after references)
+TreeMap.Entry         ≈ 40 bytes  (key, value, left, right, parent, colour)
+EnumMap               ≈  4 bytes  (one array slot — no per-entry object at all)
+
+Plus the bucket array itself: capacity × 4 bytes, at ~75% occupancy.
+```
+
+> [!IMPORTANT]
+> **`EnumMap` is dramatically cheaper because it has no entry objects at all** — it is a plain `Object[]` indexed by `ordinal()`, with a parallel array of keys. No hashing, no collisions, no `Node` allocation. Whenever the key type is an enum, `EnumMap` is strictly better than `HashMap` on every axis: faster, smaller, and iterating in declaration order.
+
+#### The Selection Rules, Compressed
+
+```
+Keys are enum constants?              → EnumMap
+Need sorted keys or range queries?    → TreeMap
+Need insertion order for output?      → LinkedHashMap
+Need an LRU cache?                    → LinkedHashMap(accessOrder = true)
+Shared across threads?                → ConcurrentHashMap
+Keys must not prevent GC (a cache)?   → WeakHashMap
+Comparing by reference identity?      → IdentityHashMap
+Legacy code only?                     → Hashtable   (otherwise never)
+Everything else                       → HashMap      ⭐
+```
+
+> [!CAUTION]
+> **`WeakHashMap` is not a general-purpose cache.** Entries vanish whenever the *key* becomes unreachable, which is unpredictable and GC-timing-dependent. It works for canonicalising maps and metadata keyed on objects you do not own (its actual JDK use). For a real cache you want a bounded, eviction-policy cache — `LinkedHashMap` with `removeEldestEntry`, or Caffeine/Ehcache. Saying this shows you understand *why* `WeakHashMap` exists rather than just what it does.
+
+> [!TIP]
+> **From Your Project**: The Healthcare in-request lookup map is a plain `HashMap` (single-threaded, thrown away at the end of the request); the shared patient cache is a `ConcurrentHashMap` (multiple request threads); and the `AdmissionStatus → handler` dispatch table is an `EnumMap`. Three maps, three different implementations, each justified by one property — that is exactly the structure of a strong answer to "which Map do you use?"
+
+---
+
+### 1.10 `ConcurrentHashMap` — Atomicity Boundaries and the Java 8 Bulk API
+
+You know the internals. The part interviewers push on is **what is atomic and what is not**, because that is where real bugs live.
+
+#### The Atomicity Boundary
+
+```java
+ConcurrentHashMap<String, Integer> counts = new ConcurrentHashMap<>();
+
+// ❌ NOT atomic — three separate atomic calls, with gaps in between
+if (!counts.containsKey(key)) {        // thread A checks: absent
+    counts.put(key, 1);                //   thread B does the same → one increment LOST
+}
+
+// ❌ NOT atomic — read, compute, write
+Integer current = counts.get(key);
+counts.put(key, current == null ? 1 : current + 1);   // classic lost-update race
+
+// ✅ ATOMIC — a single call, performed under the bin lock
+counts.merge(key, 1, Integer::sum);
+counts.computeIfAbsent(key, k -> 1);
+counts.putIfAbsent(key, 1);
+counts.replace(key, expectedOld, newValue);           // compare-and-set semantics
+```
+
+> [!IMPORTANT]
+> **"Thread-safe" means each individual method is atomic — it does not make sequences of methods atomic.** This is the single most valuable sentence you can say about `ConcurrentHashMap`. Every check-then-act pattern (`containsKey` then `put`, `get` then `put`) is a race no matter how thread-safe the individual calls are. The atomic compound methods exist precisely to close that gap.
+
+| Operation | Atomic? | Use instead |
+|-----------|---------|-------------|
+| `get` / `put` / `remove` individually | ✅ | — |
+| `containsKey` + `put` | ❌ | `putIfAbsent` |
+| `get` + compute + `put` | ❌ | `compute` / `merge` |
+| `get` + `remove` | ❌ | `remove(key, expectedValue)` |
+| `size()` | ⚠️ approximate | `mappingCount()` for a `long` estimate |
+| Iteration | ✅ weakly consistent | — |
+
+> [!CAUTION]
+> **`size()` on a `ConcurrentHashMap` is an estimate**, not a snapshot — it may be stale the moment it returns, and on a busy map it can even be briefly negative in older JDKs. Java 8 added `mappingCount()`, which returns a `long` and is documented as an estimate, making the contract explicit. Never write `if (map.size() == 0)` as a concurrency guard; use `isEmpty()` for the check, and accept that even that is a point-in-time observation.
+
+#### Weakly Consistent Iteration
+
+```java
+ConcurrentHashMap<String, Patient> cache = new ConcurrentHashMap<>();
+
+for (Map.Entry<String, Patient> e : cache.entrySet()) {
+    // ✅ NEVER throws ConcurrentModificationException
+    // ⚠️ MAY or MAY NOT see entries added by other threads during iteration
+    // ✅ Will never see an entry twice, and never a half-written entry
+}
+```
+
+| | Fail-fast (`HashMap`) | Weakly consistent (`ConcurrentHashMap`) |
+|---|---|---|
+| Concurrent modification | ❌ `ConcurrentModificationException` | ✅ No exception |
+| Sees concurrent updates | — | Maybe — no guarantee either way |
+| Iterates a snapshot? | No | No — it is a live traversal |
+| Memory cost | None | None (unlike `CopyOnWriteArrayList`, which copies) |
+
+> [!NOTE]
+> **Weakly consistent is not the same as fail-safe.** `CopyOnWriteArrayList` really does iterate an immutable snapshot, so it is genuinely fail-safe. `ConcurrentHashMap` traverses the live table and simply tolerates concurrent change. Both avoid the exception; only one gives you a consistent view. Using the terms precisely is a small thing that reads as expertise.
+
+#### The Java 8 Bulk Operations
+
+Java 8 added parallel-capable bulk methods. Each takes a **parallelism threshold**: the map size above which it splits the work across the common ForkJoinPool.
+
+```java
+ConcurrentHashMap<String, Patient> map = new ConcurrentHashMap<>();
+
+// forEach — threshold 1 means "parallelise aggressively"
+map.forEach(1, (k, v) -> System.out.println(k + " → " + v.getName()));
+
+// forEach with a transformer — only non-null results are consumed
+map.forEach(1, (k, v) -> v.isCritical() ? v.getName() : null,
+               name -> alertService.notify(name));
+
+// search — returns the FIRST non-null result found, then short-circuits
+String found = map.search(1, (k, v) -> v.getWard().equals("ICU") ? k : null);
+
+// reduce — combine all entries
+int totalStay = map.reduceValues(1, Patient::getStayDays, Integer::sum);
+long criticalCount = map.reduceValuesToLong(1, p -> p.isCritical() ? 1L : 0L, 0L, Long::sum);
+```
+
+| Family | Variants |
+|--------|----------|
+| `forEach` | `forEachKey`, `forEachValue`, `forEachEntry` |
+| `search` | `searchKeys`, `searchValues`, `searchEntries` |
+| `reduce` | `reduceKeys`, `reduceValues`, `reduceEntries` (+ `ToInt`/`ToLong`/`ToDouble` forms) |
+
+> [!CAUTION]
+> **The threshold argument is `Long.MAX_VALUE` for sequential execution, not `0`.** Passing `1` means "always parallelise"; passing `Long.MAX_VALUE` means "never". Getting this backwards silently runs everything on one thread (or floods the common pool). And these bulk methods do **not** lock the whole map — they see a weakly consistent view, so they are for aggregation and monitoring, not for operations that need a consistent snapshot.
+
+#### `KeySetView` — `ConcurrentHashMap` as a Concurrent Set
+
+There is no `ConcurrentHashSet` in the JDK. This is the idiom:
+
+```java
+Set<String> activeIds = ConcurrentHashMap.newKeySet();          // Java 8+
+activeIds.add("P-1024");
+activeIds.remove("P-1024");
+activeIds.contains("P-1024");
+
+// Pre-Java 8 equivalent
+Set<String> old = Collections.newSetFromMap(new ConcurrentHashMap<>());
+```
+
+> [!TIP]
+> **"How do you make a thread-safe Set?" — `ConcurrentHashMap.newKeySet()`.** The alternatives are `Collections.synchronizedSet` (coarse lock, manual iteration locking) and `CopyOnWriteArraySet` (O(n) writes, good only for tiny read-heavy sets). Naming all three and explaining the trade-off is a complete answer.
+
+> [!TIP]
+> **From Your Project**: The Healthcare patient cache uses `computeIfAbsent(id, this::loadFromDatabase)`, which guarantees the database is hit **once** even when ten request threads ask for the same patient simultaneously — the others block on the bin lock and receive the cached result. Be ready for the follow-up though: because the mapping function runs while holding that bin lock, a slow database call blocks other threads touching the same bin. For expensive loads, the production answer is a real cache with an async loader (Caffeine's `AsyncLoadingCache`), and knowing that boundary is what makes the answer credible.
+
+---
+
+### 1.11 `ConcurrentSkipListMap` — Sorted *and* Concurrent
+
+`TreeMap` is sorted but not thread-safe. `ConcurrentHashMap` is thread-safe but unsorted. When you need both, the answer is `ConcurrentSkipListMap` — and almost no candidate can name it.
+
+#### What a Skip List Is
+
+```
+A skip list is a layered linked list. Higher levels act as express lanes.
+
+Level 3:  HEAD ─────────────────────────────────► 50 ──────────────► NIL
+Level 2:  HEAD ──────────► 20 ──────────────────► 50 ──────► 80 ───► NIL
+Level 1:  HEAD ─► 10 ────► 20 ────► 30 ────────► 50 ─► 70 ─► 80 ───► NIL
+Level 0:  HEAD ─► 10 ─► 15 ─► 20 ─► 30 ─► 40 ─► 50 ─► 70 ─► 80 ─► 90 ─► NIL
+          (the complete, sorted linked list)
+
+Searching for 70:
+  Start at the TOP-LEFT. Move right while next ≤ target, else drop a level.
+  L3: HEAD → 50 (50 < 70, stay) → next is NIL, drop
+  L2: 50 → 80 (80 > 70, don't move), drop
+  L1: 50 → 70  ✅ found
+
+  Each node is promoted to the next level with probability ½,
+  so the expected height is O(log n) and search is O(log n).
+```
+
+| | `TreeMap` | `ConcurrentSkipListMap` |
+|---|---|---|
+| **Structure** | Red-black tree | Skip list (layered linked lists) |
+| **Sorted** | ✅ | ✅ |
+| **Thread-safe** | ❌ | ✅ **lock-free** (CAS on node links) |
+| **get/put/remove** | O(log n) guaranteed | O(log n) **expected** |
+| **`size()`** | O(1) | **O(n)** — it must traverse! |
+| **Iteration** | Fail-fast | Weakly consistent |
+| **null keys** | ❌ | ❌ |
+
+```java
+ConcurrentNavigableMap<LocalDateTime, Reading> readings = new ConcurrentSkipListMap<>();
+
+readings.put(LocalDateTime.now(), reading);              // thread-safe, keeps sort order
+readings.floorEntry(someTime);                           // nearest reading at or before
+readings.subMap(startTime, endTime);                     // concurrent range query
+readings.pollFirstEntry();                               // atomic remove-smallest
+```
+
+> [!CAUTION]
+> **`ConcurrentSkipListMap.size()` is O(n).** There is no maintained count — a concurrent counter would be a contention bottleneck and would be stale anyway, so the implementation traverses the bottom level instead. Calling `size()` in a loop over a large skip list is an accidental O(n²). Use `isEmpty()` (which is O(1)) for emptiness checks.
+
+> [!IMPORTANT]
+> **Why a skip list rather than a concurrent red-black tree?** Because tree rebalancing requires rotations that touch multiple nodes at once — very hard to do lock-free. A skip list's insert only splices a node into a few linked lists, each splice being a single CAS. The structure trades a guaranteed bound for a probabilistic one in exchange for lock-free concurrency. That trade-off is the entire answer, and it is a genuinely senior-level one.
+
+#### The Concurrent Collections Roundup
+
+| Need | Use | Notes |
+|------|-----|-------|
+| Concurrent `Map` | `ConcurrentHashMap` | The default choice |
+| Concurrent **sorted** `Map` | `ConcurrentSkipListMap` | Range queries under concurrency |
+| Concurrent `Set` | `ConcurrentHashMap.newKeySet()` | No `ConcurrentHashSet` exists |
+| Concurrent **sorted** `Set` | `ConcurrentSkipListSet` | Backed by a skip list map |
+| Read-heavy `List` | `CopyOnWriteArrayList` | Writes are O(n) — listeners, config |
+| Read-heavy `Set` | `CopyOnWriteArraySet` | Backed by `CopyOnWriteArrayList`, so `contains` is O(n) |
+| Producer-consumer handoff | `ArrayBlockingQueue` / `LinkedBlockingQueue` | Day 7 |
+| Non-blocking queue | `ConcurrentLinkedQueue` | Lock-free, unbounded |
+| Non-blocking deque | `ConcurrentLinkedDeque` | Lock-free, both ends |
+
+> [!CAUTION]
+> **`CopyOnWriteArraySet` is backed by an array, so `contains` is O(n), not O(1).** It is a `Set` by behaviour, not by implementation — duplicate checking is a linear scan on every add, making `add` O(n) *before* the array copy. Use it only for genuinely tiny, read-dominated sets (event listeners). For anything larger, `ConcurrentHashMap.newKeySet()` gives O(1) membership.
+
+> [!TIP]
+> **From Your Project**: A time-series of vital-sign readings written by a background poller and read by API threads for "the latest reading before time T" is the textbook `ConcurrentSkipListMap` case — sorted, concurrent, and range-queried. Naming it when an interviewer asks "what if you need a sorted map across threads?" is memorable precisely because most candidates answer "synchronize a TreeMap".
+
+---
+
+### 1.12 Building an LRU Cache — The Full Walkthrough
+
+"Implement an LRU cache" is one of the most frequently asked design-and-code questions. Java hands you the answer in six lines, but you must be able to explain *why* it works and what it costs.
+
+#### The Six-Line Version
+
+```java
+public class LruCache<K, V> extends LinkedHashMap<K, V> {
+    private final int capacity;
+
+    public LruCache(int capacity) {
+        super(16, 0.75f, true);           // ⭐ accessOrder = true — the whole trick
+        this.capacity = capacity;
+    }
+
+    @Override
+    protected boolean removeEldestEntry(Map.Entry<K, V> eldest) {
+        return size() > capacity;          // ⭐ called after every put; true → evict head
+    }
+}
+```
+
+#### Tracing It
+
+```java
+LruCache<String, Integer> cache = new LruCache<>(3);
+
+cache.put("A", 1);        // [A]
+cache.put("B", 2);        // [A, B]
+cache.put("C", 3);        // [A, B, C]              ← at capacity
+cache.get("A");           // [B, C, A]              ← access moves A to the tail
+cache.put("D", 4);        // [C, A, D]              ← B (the head) is evicted
+System.out.println(cache); // {C=3, A=1, D=4}
+System.out.println(cache.containsKey("B"));  // false — evicted
+```
+
+```
+The doubly-linked list is the ordering layer over HashMap's buckets:
+
+  head (LEAST recently used)                    tail (MOST recently used)
+    │                                                       │
+    ▼                                                       ▼
+  [B] ←──────► [C] ←──────► [A]                        after get("A")
+   ↑                                                    A was unlinked from
+   └── evicted first when removeEldestEntry returns true  the middle and
+                                                          re-appended at the tail
+```
+
+| Mechanism | What it does |
+|-----------|-------------|
+| `accessOrder = true` | `get()` and `getOrDefault()` call `afterNodeAccess()`, moving the entry to the tail |
+| `removeEldestEntry(eldest)` | Called by `HashMap.putVal` via `afterNodeInsertion`; returning `true` removes the **head** |
+| Doubly-linked list | Makes the move-to-tail operation O(1) — no scanning |
+
+> [!IMPORTANT]
+> **Why is this O(1) for every operation?** Lookup is `HashMap`'s O(1) hash. Reordering is an O(1) relink of three nodes in the doubly-linked list — there is no shifting and no search. If you were asked to build an LRU cache *from scratch*, the expected answer is precisely this combination: **a HashMap for lookup plus a doubly-linked list for recency ordering**. Stating that pairing explicitly is what the question is testing; the `LinkedHashMap` shortcut is the follow-up.
+
+#### The Four Caveats
+
+```java
+// ⚠️ 1. NOT thread-safe — LinkedHashMap inherits no synchronization
+Map<String, V> safe = Collections.synchronizedMap(new LruCache<>(100));
+// …and you must still lock manually around iteration (Day 4 §5.5.4)
+
+// ⚠️ 2. get() is a STRUCTURAL modification when accessOrder = true
+for (String k : cache.keySet()) {
+    cache.get(k);                  // ❌ ConcurrentModificationException — get() reorders!
+}
+
+// ⚠️ 3. Extending a concrete collection is fragile (Effective Java Item 18)
+//     Prefer composition when the cache needs its own API:
+public class LruCache<K, V> {
+    private final LinkedHashMap<K, V> map;      // ✅ delegate, don't inherit
+    public V get(K k) { return map.get(k); }
+}
+
+// ⚠️ 4. No TTL, no statistics, no weak values, no async loading
+```
+
+> [!CAUTION]
+> **Caveat 2 is the one that catches people.** With `accessOrder = true`, `get()` mutates the linked list, so it bumps `modCount` and invalidates any live iterator. A read-only-looking loop throws `ConcurrentModificationException`. Iterate over a copy — `new ArrayList<>(cache.keySet())` — if you must read every entry.
+
+#### When to Use a Real Cache Library
+
+| Requirement | `LinkedHashMap` LRU | Caffeine / Ehcache |
+|-------------|--------------------|--------------------|
+| Size-bounded eviction | ✅ | ✅ |
+| Thread-safe | ❌ manual | ✅ |
+| Time-based expiry (TTL) | ❌ | ✅ |
+| Async / refresh-ahead loading | ❌ | ✅ |
+| Hit/miss statistics | ❌ | ✅ |
+| Weak/soft value references | ❌ | ✅ |
+| Zero dependencies | ✅ | ❌ |
+
+> [!TIP]
+> **From Your Project**: For the Healthcare reference-data cache (department lists, diagnosis code tables) a `LinkedHashMap`-based LRU behind a `ConcurrentHashMap` front was adequate because the data is small and rarely changes. The moment a TTL was needed — so a code-table update propagates without a restart — the honest answer is to stop hand-rolling and use Spring's `@Cacheable` with a Caffeine backend. Knowing *when to stop building your own* is a maturity signal interviewers actively look for.
+
+---
+
 ## 2. Queue & Deque Implementations
 
 ### 2.1 Queue Interface
@@ -561,6 +998,394 @@ Used in **Producer-Consumer** patterns. Key implementations: `ArrayBlockingQueue
 
 ---
 
+### 2.7 `Stack` vs `ArrayDeque` vs `LinkedList` — Pick `ArrayDeque`
+
+Java gives you three ways to implement a LIFO stack. Only one is the right default, and knowing why is a reliable interview question.
+
+| | `Stack` (legacy) | `ArrayDeque` | `LinkedList` |
+|---|---|---|---|
+| **Introduced** | Java 1.0 | Java 6 | Java 1.2 |
+| **Backing structure** | `Vector` (array) | Circular array | Doubly-linked nodes |
+| **Synchronized** | ✅ Every method | ❌ | ❌ |
+| **Push/pop** | O(1), but locked | **O(1), no lock** | O(1), but allocates a node |
+| **Memory per element** | 1 array slot | 1 array slot | Node: ~40 bytes (prev, next, item, header) |
+| **Cache locality** | ✅ Good (contiguous) | ✅ **Good** | ❌ Poor (scattered nodes) |
+| **`null` allowed** | ✅ | ❌ | ✅ |
+| **Iteration order** | ⚠️ **Bottom-to-top** — not stack order! | Top-to-bottom (correct LIFO) | Head-to-tail |
+| **Recommended?** | ❌ Never for new code | ✅ **Yes** | ⚠️ Only if you need `List` too |
+
+```java
+// ❌ Legacy — synchronized overhead you don't need, and a surprising iteration order
+Stack<String> stack = new Stack<>();
+stack.push("a"); stack.push("b"); stack.push("c");
+System.out.println(stack);           // [a, b, c]  ← BOTTOM first! Not LIFO order.
+for (String s : stack) System.out.print(s);   // abc — iterates bottom-to-top
+
+// ✅ Modern — faster, and iterates in the order you pop
+Deque<String> stack = new ArrayDeque<>();
+stack.push("a"); stack.push("b"); stack.push("c");
+System.out.println(stack);           // [c, b, a]  ← TOP first, matches pop order
+stack.pop();                         // "c"
+stack.peek();                        // "b"
+```
+
+> [!CAUTION]
+> **`Stack` extends `Vector`, which is the real problem.** Because it is a `List`, it exposes `get(i)`, `add(i, e)` and `remove(i)` — you can reach into the middle of a "stack", which defeats the abstraction entirely. `stack.get(0)` returns the *bottom* element. Java's own documentation now recommends `Deque` for stack operations. This is the textbook example of inheritance used where composition belonged (Day 1 §13).
+
+#### `Deque` — One Interface, Two Data Structures
+
+```java
+Deque<String> d = new ArrayDeque<>();
+
+// ── As a STACK (LIFO) — use the push/pop/peek family ──
+d.push("a");     // addFirst
+d.pop();         // removeFirst — throws NoSuchElementException if empty
+d.peek();        // peekFirst   — returns null if empty
+
+// ── As a QUEUE (FIFO) — use the offer/poll family ──
+d.offer("a");    // addLast
+d.poll();        // removeFirst — returns null if empty
+d.peek();        // peekFirst
+```
+
+| Operation | Throws on failure | Returns special value |
+|-----------|------------------|----------------------|
+| Insert at head | `addFirst(e)` | `offerFirst(e)` → `false` |
+| Insert at tail | `addLast(e)` | `offerLast(e)` → `false` |
+| Remove head | `removeFirst()` → exception | `pollFirst()` → `null` |
+| Remove tail | `removeLast()` → exception | `pollLast()` → `null` |
+| Examine head | `getFirst()` → exception | `peekFirst()` → `null` |
+| Examine tail | `getLast()` → exception | `peekLast()` → `null` |
+
+> [!IMPORTANT]
+> **Every `Queue`/`Deque` operation comes in two flavours: throwing and returning.** `add`/`remove`/`element` throw; `offer`/`poll`/`peek` return `false`/`null`. Use the throwing forms when an empty queue is a bug, and the returning forms when it is a normal condition. Mixing them up is how you get either a swallowed error or an unexpected `NoSuchElementException` — and "what is the difference between `add` and `offer`?" is asked constantly.
+
+#### Why `ArrayDeque` Beats `LinkedList` as a Queue
+
+```
+LinkedList as a queue — every offer() allocates a Node:
+
+  [head] → Node{item,prev,next} → Node{...} → Node{...} → [tail]
+            ↑ 40 bytes           ↑ scattered across the heap
+            ↑ a GC candidate     ↑ every traversal is a cache miss
+
+ArrayDeque — a circular array, no per-element object:
+
+  head=5                         tail=2
+    ↓                              ↓
+  [ d ][ e ][   ][   ][   ][ a ][ b ][ c ]
+    0    1    2    3    4    5    6    7
+              ← wraps around →
+
+  Contiguous memory, prefetch-friendly, zero allocation per element
+  (until the array doubles, which is amortized O(1)).
+```
+
+> [!TIP]
+> **"Which is faster, `LinkedList` or `ArrayDeque`?" — `ArrayDeque`, essentially always.** `LinkedList` allocates a node object per element, scatters them across the heap (destroying cache locality), and adds GC pressure. `ArrayDeque` uses one contiguous array. The only reasons to choose `LinkedList` are: you need the `List` interface as well, or you need `null` elements, which `ArrayDeque` forbids. This mirrors the `ArrayList`-vs-`LinkedList` conclusion from Day 4 — in modern Java, the array-backed structure usually wins even where the linked one has the better big-O on paper.
+
+#### Draining a Queue Safely
+
+```java
+Deque<Task> queue = new ArrayDeque<>();
+
+// ❌ Race-prone even single-threaded if the body enqueues more work
+for (Task t : queue) process(t);          // ConcurrentModificationException if we add
+
+// ✅ Drain by polling — terminates cleanly, tolerates re-enqueueing
+Task t;
+while ((t = queue.poll()) != null) {
+    process(t);                            // may safely queue.offer(...) more work
+}
+
+// ✅ Bounded drain — avoid an infinite loop if processing re-enqueues forever
+int processed = 0;
+while ((t = queue.poll()) != null && processed++ < MAX_BATCH) process(t);
+```
+
+> [!NOTE]
+> **The `while ((x = queue.poll()) != null)` idiom is the standard drain loop** and it is worth recognising on sight. It works because `poll()` returns `null` on empty rather than throwing, and it naturally tolerates work being added during the drain — which a for-each loop does not. `BlockingQueue` adds `drainTo(collection)` for the bulk case, which you will meet on Day 7.
+
+---
+
+### 2.8 `PriorityQueue` — Tracing the Heap, and the Three Traps
+
+#### The Array-Backed Binary Heap
+
+A `PriorityQueue` is not a sorted list. It is a **complete binary tree flattened into an array**, maintaining only the *heap invariant*: every parent is ≤ both of its children (for a min-heap).
+
+```
+Logical tree:                    Backing array:
+
+        [10]                     index:  0    1    2    3    4    5
+       /     \                   value: [10] [15] [20] [30] [25] [40]
+    [15]     [20]
+    /   \      \                 For index i:
+ [30]  [25]   [40]                 parent      = (i - 1) / 2
+                                   left child  = 2i + 1
+                                   right child = 2i + 2
+
+No pointers, no node objects — pure index arithmetic on one array.
+```
+
+#### `offer()` — Sift Up
+
+```
+offer(5) into [10, 15, 20, 30, 25, 40]
+
+1. Place at the end:        [10, 15, 20, 30, 25, 40, 5]    index 6
+2. Compare with parent (index (6-1)/2 = 2, value 20):  5 < 20 → swap
+                            [10, 15,  5, 30, 25, 40, 20]
+3. Compare with parent (index (2-1)/2 = 0, value 10):  5 < 10 → swap
+                            [ 5, 15, 10, 30, 25, 40, 20]
+4. At the root — stop.                          O(log n): one swap per level.
+```
+
+#### `poll()` — Sift Down
+
+```
+poll() from [5, 15, 10, 30, 25, 40, 20]
+
+1. Save the root (5) — this is the return value.
+2. Move the LAST element to the root:   [20, 15, 10, 30, 25, 40]
+3. Compare with the smaller child (10 at index 2): 20 > 10 → swap
+                                        [10, 15, 20, 30, 25, 40]
+4. Children of index 2 are indices 5 and 6; only 40 exists: 20 < 40 → stop.
+                                                O(log n), returns 5.
+```
+
+#### The Three Traps
+
+```java
+PriorityQueue<Integer> pq = new PriorityQueue<>(List.of(30, 10, 20, 5));
+
+// ❌ TRAP 1 — printing or iterating does NOT give sorted order
+System.out.println(pq);                 // [5, 10, 20, 30]  ← looks sorted by luck
+for (int x : pq) System.out.print(x);   // HEAP order, not sorted order
+
+// ✅ Only poll() order is guaranteed sorted
+while (!pq.isEmpty()) System.out.print(pq.poll() + " ");   // 5 10 20 30 ✅
+```
+
+> [!CAUTION]
+> **`PriorityQueue`'s `toString()` and iterator show array (heap) order.** Only the *head* is guaranteed to be the minimum. Small queues often print in sorted order by coincidence, which makes this bug pass tests and fail in production. The guarantee is exclusively about `peek()`/`poll()`.
+
+```java
+// ❌ TRAP 2 — contains() and remove(Object) are O(n), not O(log n)
+pq.contains(20);        // linear scan of the array
+pq.remove(20);          // linear scan, then sift to restore the invariant
+```
+
+> [!NOTE]
+> **Only `poll()`/`peek()` benefit from the heap structure.** Arbitrary search has no index to exploit, so it degrades to a scan. If you need both "take the smallest" *and* fast arbitrary removal, the standard answer is a `TreeSet` (O(log n) for both) or a heap paired with a `HashMap` of positions.
+
+```java
+// ❌ TRAP 3 — a null or inconsistent comparator
+PriorityQueue<Patient> pq = new PriorityQueue<>();
+pq.offer(patient);      // ❌ ClassCastException — Patient is not Comparable
+                        //    …and it is thrown on the SECOND offer, not the first!
+```
+
+> [!CAUTION]
+> **The `ClassCastException` appears on the second `offer`, not the first.** A single-element heap performs no comparisons, so nothing fails. Comparison only begins when sift-up runs. This delayed failure is a favourite output-prediction question. Either implement `Comparable` or pass a `Comparator` to the constructor.
+
+#### Min-Heap, Max-Heap and Bounded "Top K"
+
+```java
+// Min-heap — the default
+PriorityQueue<Integer> min = new PriorityQueue<>();
+
+// Max-heap — reverse the comparator
+PriorityQueue<Integer> max = new PriorityQueue<>(Comparator.reverseOrder());
+
+// Custom priority — most critical patient first
+PriorityQueue<Patient> triage = new PriorityQueue<>(
+        Comparator.comparingInt(Patient::getSeverity).reversed()
+                  .thenComparing(Patient::getArrivalTime));     // tie-break by arrival
+```
+
+| Task | Heap to use | Why |
+|------|------------|-----|
+| k **largest** elements | **Min**-heap of size k | The root is the weakest of your current best — evict it |
+| k **smallest** elements | **Max**-heap of size k | The root is the strongest of your current best — evict it |
+| Merge k sorted lists | Min-heap of list heads | Always pull the global minimum |
+| Dijkstra / A* | Min-heap by distance | Always expand the nearest node |
+
+> [!IMPORTANT]
+> **"Use a min-heap to find the maximums" is the counter-intuitive rule worth memorising.** You keep exactly k elements; the root is the worst of them; each new candidate is compared against the root and replaces it if better. That gives O(n log k) time and O(k) space instead of O(n log n) and O(n) for a full sort — the difference between feasible and impossible on a large stream.
+
+> [!TIP]
+> **From Your Project**: The Supply Chain report that surfaces the 20 slowest-moving SKUs from a multi-million-row result is exactly this pattern. Pulling everything into memory and sorting was the original implementation; a bounded min-heap of size 20 made it a single streaming pass. That is a performance story with a concrete algorithmic reason behind it, which is far stronger than "I added an index".
+
+---
+
+### 2.9 Every `Queue` Implementation, Compared
+
+`Queue` has more implementations than any other collection interface, and knowing which is which separates a rehearsed answer from a real one.
+
+| Implementation | Bounded? | Blocking? | Thread-safe | Ordering | Typical use |
+|----------------|----------|-----------|-------------|----------|-------------|
+| `LinkedList` | No | No | ❌ | FIFO | Legacy — prefer `ArrayDeque` |
+| `ArrayDeque` | No (grows) | No | ❌ | FIFO or LIFO | **The single-threaded default** |
+| `PriorityQueue` | No | No | ❌ | By comparator | Top-k, scheduling, Dijkstra |
+| `ConcurrentLinkedQueue` | No | No | ✅ lock-free | FIFO | High-throughput handoff, no blocking wanted |
+| `ArrayBlockingQueue` | ✅ fixed | ✅ | ✅ | FIFO | Bounded producer-consumer — **backpressure** |
+| `LinkedBlockingQueue` | Optional | ✅ | ✅ | FIFO | Thread-pool work queues |
+| `PriorityBlockingQueue` | No | ✅ on take | ✅ | By comparator | Prioritised task queues |
+| `SynchronousQueue` | Zero capacity | ✅ | ✅ | Direct handoff | `newCachedThreadPool`'s queue |
+| `DelayQueue` | No | ✅ | ✅ | By delay expiry | Scheduled retries, TTL eviction |
+| `LinkedTransferQueue` | No | ✅ | ✅ | FIFO | Producer can wait for a consumer |
+| `ConcurrentLinkedDeque` | No | No | ✅ lock-free | Both ends | Work-stealing structures |
+
+#### The Distinctions That Matter
+
+```java
+// Bounded + blocking = BACKPRESSURE. The producer is forced to slow down.
+BlockingQueue<Task> bounded = new ArrayBlockingQueue<>(1000);
+bounded.put(task);       // ⭐ BLOCKS when full — the queue cannot grow without limit
+
+// Unbounded = the producer never waits… until the heap runs out.
+Queue<Task> unbounded = new ConcurrentLinkedQueue<>();
+unbounded.offer(task);   // always succeeds — a slow consumer means OutOfMemoryError
+```
+
+> [!IMPORTANT]
+> **An unbounded queue does not remove the limit; it moves it to your heap.** If producers outpace consumers, a `LinkedBlockingQueue` with no capacity argument grows until the JVM dies. Bounding the queue converts "silent memory exhaustion" into "visible backpressure", which is always the better failure mode. This is exactly why `Executors.newFixedThreadPool` is dangerous under load — it uses an unbounded `LinkedBlockingQueue`, so the queue absorbs unlimited work. Day 7 covers building a `ThreadPoolExecutor` by hand to avoid it.
+
+```java
+// SynchronousQueue holds NOTHING — every put waits for a matching take
+SynchronousQueue<Task> handoff = new SynchronousQueue<>();
+handoff.put(task);       // blocks until another thread calls take()
+handoff.size();          // always 0 — there is no capacity at all
+```
+
+> [!NOTE]
+> **`SynchronousQueue` is a rendezvous point, not a container.** It is the queue behind `Executors.newCachedThreadPool()`: because the queue can never hold a task, every submission either hands off to an idle thread immediately or forces a new thread to be created. That single fact explains why a cached pool grows without bound under load — a good, concrete answer for Day 7.
+
+```java
+// DelayQueue — elements become available only when their delay expires
+class RetryTask implements Delayed {
+    private final long executeAt;
+    public long getDelay(TimeUnit unit) {
+        return unit.convert(executeAt - System.currentTimeMillis(), TimeUnit.MILLISECONDS);
+    }
+    public int compareTo(Delayed o) { return Long.compare(getDelay(MILLISECONDS),
+                                                          o.getDelay(MILLISECONDS)); }
+}
+DelayQueue<RetryTask> retries = new DelayQueue<>();
+retries.put(new RetryTask(System.currentTimeMillis() + 5000));
+retries.take();          // blocks for ~5 seconds, then returns the task
+```
+
+> [!TIP]
+> **From Your Project**: The DocuSign retry logic is a `DelayQueue` in spirit — a failed webhook is re-queued with an exponential backoff delay and only becomes takeable once that delay expires. In the Spring version this is a `ScheduledExecutorService` or a message broker's delayed-delivery feature, but being able to name `DelayQueue` as the plain-Java equivalent shows you understand the mechanism rather than just the annotation.
+
+#### The Selection Rule
+
+```
+Single-threaded?                        → ArrayDeque
+Need priority ordering?                 → PriorityQueue  (PriorityBlockingQueue if shared)
+Multi-threaded, never want to block?    → ConcurrentLinkedQueue
+Multi-threaded producer-consumer?       → ArrayBlockingQueue   ⭐ bounded = backpressure
+Elements should appear after a delay?   → DelayQueue
+Direct thread-to-thread handoff?        → SynchronousQueue
+```
+
+---
+
+### 2.10 Converting Between Collections, Arrays and Maps
+
+Every real codebase does these conversions constantly, and interviewers use them as quick practical checks.
+
+#### Array ↔ List
+
+```java
+String[] arr = {"a", "b", "c"};
+
+// Array → List
+List<String> fixed    = Arrays.asList(arr);              // ⚠️ fixed-size VIEW, writes through
+List<String> mutable  = new ArrayList<>(Arrays.asList(arr));   // ✅ independent, mutable
+List<String> immutable = List.of(arr);                   // ✅ Java 9, truly immutable
+List<String> viaStream = Arrays.stream(arr).collect(Collectors.toList());   // Java 8
+
+// List → Array
+String[] back = mutable.toArray(new String[0]);          // ⭐ the idiom (Day 4 §2.9)
+String[] alt  = mutable.toArray(String[]::new);          // Java 11
+Object[] raw  = mutable.toArray();                       // ⚠️ Object[], not String[]
+```
+
+```java
+// ❗ Primitives need boxing — generics cannot hold int
+int[] nums = {1, 2, 3};
+List<Integer> boxed = Arrays.stream(nums).boxed().collect(Collectors.toList());  // ✅
+int[] unboxed = boxed.stream().mapToInt(Integer::intValue).toArray();            // ✅ back
+```
+
+#### List ↔ Set
+
+```java
+List<String> withDupes = List.of("a", "b", "a", "c");
+
+Set<String> unordered = new HashSet<>(withDupes);        // dedupes, order lost
+Set<String> ordered   = new LinkedHashSet<>(withDupes);  // ⭐ dedupes, order kept
+Set<String> sorted    = new TreeSet<>(withDupes);        // dedupes, sorted
+Set<String> immutable = Set.copyOf(withDupes);           // ❌ throws — duplicates not allowed!
+
+List<String> backToList = new ArrayList<>(ordered);
+```
+
+> [!CAUTION]
+> **`Set.copyOf(listWithDuplicates)` throws `IllegalArgumentException`.** Unlike `new HashSet<>(list)`, which silently dedupes, the Java 9+ immutable factories reject duplicates outright. Migrating from `Collections.unmodifiableSet(new HashSet<>(list))` to `Set.copyOf(list)` can therefore turn working code into a runtime exception — a genuinely surprising incompatibility.
+
+#### List/Set ↔ Map
+
+```java
+List<Patient> patients = service.findAll();
+
+// List → Map, keyed by a field
+Map<String, Patient> byId = patients.stream()
+        .collect(Collectors.toMap(Patient::getId, Function.identity()));
+
+// ⚠️ Throws IllegalStateException: Duplicate key — if two patients share an ID
+Map<String, Patient> safe = patients.stream()
+        .collect(Collectors.toMap(Patient::getId,
+                                  Function.identity(),
+                                  (existing, replacement) -> existing));   // ⭐ merge function
+
+// Grouping instead of overwriting
+Map<String, List<Patient>> byWard = patients.stream()
+        .collect(Collectors.groupingBy(Patient::getWard));
+
+// Map → List / Set
+List<Patient> values = new ArrayList<>(byId.values());
+Set<String>   keys   = new HashSet<>(byId.keySet());
+List<String>  pairs  = byId.entrySet().stream()
+        .map(e -> e.getKey() + "=" + e.getValue().getName())
+        .collect(Collectors.toList());
+```
+
+> [!CAUTION]
+> **`Collectors.toMap` throws on duplicate keys**, while `Map.put` silently overwrites. The two-argument form has no merge strategy, so it calls `Map.merge`, which throws `IllegalStateException`. Always supply the three-argument form unless you are certain the keys are unique — and even then, the merge function documents your intent. A second trap: `toMap` also throws `NullPointerException` if the *value* mapper returns `null`, because the underlying `merge` rejects null values.
+
+#### The Conversion Matrix
+
+| From → To | Idiom |
+|-----------|-------|
+| `T[]` → `List<T>` | `new ArrayList<>(Arrays.asList(arr))` |
+| `List<T>` → `T[]` | `list.toArray(new T[0])` |
+| `int[]` → `List<Integer>` | `Arrays.stream(a).boxed().collect(toList())` |
+| `List<T>` → `Set<T>` | `new LinkedHashSet<>(list)` (keeps order) |
+| `Set<T>` → `List<T>` | `new ArrayList<>(set)` |
+| `List<T>` → `Map<K,T>` | `stream().collect(toMap(keyFn, identity(), (a,b) -> a))` |
+| `Map<K,V>` → `List<V>` | `new ArrayList<>(map.values())` |
+| `Map<K,V>` → `Map<V,K>` (invert) | `stream().collect(toMap(Entry::getValue, Entry::getKey))` |
+| Any → immutable | `List.copyOf` / `Set.copyOf` / `Map.copyOf` |
+
+> [!TIP]
+> **The `new ArrayList<>(otherCollection)` constructor is the workhorse.** Every collection implementation has a copy constructor taking a `Collection<? extends E>` — a PECS signature you can now read at a glance. It copies, so the result is independent of the source, which is exactly what you want when converting.
+
+---
+
 ## 3. Generics Deep Dive
 
 ### 3.1 Why Generics Exist
@@ -608,7 +1433,7 @@ stringBox.put("Hello");
 String s = stringBox.get();              // No cast!
 
 Box<Patient> patientBox = new Box<>();
-patientBox.put(new Patient("Angooj"));
+patientBox.put(new Patient("Amit"));
 Patient p = patientBox.get();            // No cast!
 ```
 
@@ -852,6 +1677,684 @@ public T[] createArray(Class<T> clazz, int size) {
 
 ---
 
+### 3.9 Type Inference — How the Compiler Fills in the Blanks
+
+Generics would be unbearable without inference. Knowing where it works, and where it gives up, explains most "why won't this compile?" moments.
+
+#### The Three Places Inference Happens
+
+```java
+// 1️⃣ The diamond — infers from the TARGET TYPE on the left
+Map<String, List<Patient>> byWard = new HashMap<>();      // infers <String, List<Patient>>
+
+// 2️⃣ Generic method calls — infers from the ARGUMENTS
+public static <T> List<T> listOf(T a, T b) { … }
+List<String> s = listOf("a", "b");                         // T inferred as String
+var mixed     = listOf("a", 1);                            // T inferred as Object & Serializable & Comparable…
+
+// 3️⃣ Lambda parameters — infers from the FUNCTIONAL INTERFACE
+list.removeIf(p -> p.isDischarged());                      // p inferred as Patient
+```
+
+#### Target Typing — Inference Flows From the Left
+
+```java
+// The same method call infers differently depending on the assignment target
+public static <T> List<T> empty() { return new ArrayList<>(); }
+
+List<String>  a = empty();       // T = String
+List<Integer> b = empty();       // T = Integer
+Object        c = empty();       // T = Object  ← no better information available
+
+// ❗ In an argument position, the target is the PARAMETER type
+process(empty());                // if process(List<Patient>), then T = Patient
+```
+
+> [!IMPORTANT]
+> **Inference flows from the target type, which is why `Collections.emptyList()` just works** in `List<Patient> x = Collections.emptyList();` but fails in `someMethod(Collections.emptyList())` when the parameter is ambiguous. The explicit form for those cases is `Collections.<Patient>emptyList()` — the rarely-seen syntax for pinning a type argument on a method call. Being able to write that on demand is a small but real differentiator.
+
+```java
+// Explicit type witness — when inference cannot decide
+List<String> l = Collections.<String>emptyList();
+Util.<Patient>process(input);              // pin T explicitly
+this.<String>genericMethod(arg);           // needed inside an instance context
+```
+
+#### Where Inference Gives Up
+
+```java
+// ❌ The diamond cannot infer from a method's return type in a chained call (pre-Java 8)
+foo(new ArrayList<>());          // ambiguous if foo is overloaded for List<String>/List<Integer>
+
+// ❌ Anonymous classes could not use the diamond until Java 9
+Comparator<String> c = new Comparator<>() { … };   // ✅ Java 9+, ❌ Java 8
+
+// ❌ var + diamond has nothing to infer FROM
+var list = new ArrayList<>();    // ⚠️ infers ArrayList<Object> — almost never what you want
+var list = new ArrayList<String>();   // ✅ be explicit on one side or the other
+```
+
+> [!CAUTION]
+> **`var list = new ArrayList<>();` compiles and gives you `ArrayList<Object>`.** `var` takes its type from the right-hand side, and the diamond takes its type from the left — together they have no information at all, so the compiler falls back to `Object`. You then discover the problem several lines later when `list.get(0)` will not assign to a `String`. Always give the type on exactly one side.
+
+#### Inference with Bounded Types
+
+```java
+public static <T extends Comparable<T>> T max(List<T> list) {
+    T best = list.get(0);
+    for (T item : list) if (item.compareTo(best) > 0) best = item;
+    return best;
+}
+
+max(List.of(3, 1, 2));                  // T = Integer   ✅ Integer implements Comparable<Integer>
+max(List.of("b", "a"));                 // T = String    ✅
+max(List.of(new Patient("P-1")));       // ❌ compile error unless Patient implements Comparable<Patient>
+```
+
+> [!NOTE]
+> **The bound is checked after inference, not during it.** The compiler first works out what `T` must be from the arguments, then verifies the bound. That is why the error message says "inference variable T has incompatible bounds" rather than "cannot find method" — a distinction that helps enormously when reading generic compile errors.
+
+---
+
+### 3.10 Bridge Methods — The Synthetic Methods Erasure Creates
+
+This is a genuinely advanced topic and a strong differentiator, because it explains something that otherwise looks impossible.
+
+#### The Problem Erasure Creates
+
+```java
+public class Box<T> {
+    private T value;
+    public void set(T value) { this.value = value; }     // erases to set(Object)
+    public T get() { return value; }                     // erases to get() returning Object
+}
+
+public class StringBox extends Box<String> {
+    @Override
+    public void set(String value) { … }                  // this is set(String)
+}
+```
+
+After erasure, `Box.set` has the signature `set(Object)` and `StringBox.set` has `set(String)`. **Those are different signatures** — by the ordinary rules of Java, `StringBox.set(String)` *overloads* rather than *overrides*. So polymorphism should break:
+
+```java
+Box<String> box = new StringBox();
+box.set("hello");        // the compiler emits a call to Box.set(Object)
+                         // ...so how does StringBox.set(String) ever run?
+```
+
+#### The Compiler's Answer
+
+The compiler generates a **bridge method** in `StringBox`:
+
+```java
+// Synthetic, generated — you never write this, but it is in the .class file
+public class StringBox extends Box<String> {
+    public void set(String value) { … }              // your method
+
+    public /* bridge, synthetic */ void set(Object value) {   // ⭐ generated
+        set((String) value);                          // casts and delegates
+    }
+}
+```
+
+```
+Call site:  box.set("hello")   where box is declared Box<String>
+                │
+                ▼
+     invokevirtual Box.set(Object)
+                │
+                ▼  dynamic dispatch finds StringBox's override of set(Object)
+     StringBox.set(Object)   ← the BRIDGE method
+                │
+                ▼  casts Object → String, then calls
+     StringBox.set(String)   ← your actual code
+```
+
+> [!IMPORTANT]
+> **Bridge methods are how erasure and polymorphism coexist.** Without them, overriding a generic method with a concrete type would silently become an overload and dynamic dispatch would call the wrong body. If asked "how do generics work if types are erased at runtime?", the complete answer is: *the compiler erases the signatures and then inserts synthetic bridge methods plus casts to preserve the polymorphic behaviour the source code implies.*
+
+#### Where You Can Observe Them
+
+```java
+for (Method m : StringBox.class.getDeclaredMethods()) {
+    System.out.println(m + "  bridge=" + m.isBridge() + " synthetic=" + m.isSynthetic());
+}
+// public void StringBox.set(java.lang.String)   bridge=false synthetic=false
+// public void StringBox.set(java.lang.Object)   bridge=true  synthetic=true
+```
+
+> [!CAUTION]
+> **Bridge methods bite when you use reflection.** `getDeclaredMethods()` returns *both* the real method and the bridge, so naive reflection code (a framework scanning for annotated methods, a mapper, a test-fixture builder) can process the same logical method twice or pick the erased `Object` version and lose annotations — bridges do not inherit them. Spring's `BridgeMethodResolver` exists solely to map a bridge back to its real method. Filtering with `!m.isBridge()` is the fix, and knowing *why* that filter exists is a strong senior-level answer.
+
+#### The Same Mechanism Powers Covariant Returns
+
+```java
+class Parent { Object get() { return null; } }
+class Child extends Parent {
+    @Override String get() { return "x"; }      // covariant return — legal since Java 5
+}
+// The compiler generates:  Object get() { return (Object) this.get(); }  ← a bridge again
+```
+
+> [!NOTE]
+> **Covariant return types (Day 1 §10) and generic overriding use the exact same bridge mechanism.** The JVM itself has never supported either — it requires an exact signature match for overriding. Both features are compiler illusions maintained by synthetic bridges. Connecting these two topics is the kind of link that makes an answer memorable.
+
+---
+
+### 3.11 Generic Arrays, Varargs & Heap Pollution
+
+"Why can't I create `new T[10]`?" is asked in most generics interviews, and the full answer connects erasure to array covariance.
+
+#### Arrays Are Covariant; Generics Are Not
+
+```java
+// Arrays are COVARIANT — this compiles
+Object[] objects = new String[3];       // ✅ String[] IS-A Object[]
+objects[0] = 42;                        // ❌ ArrayStoreException at RUNTIME
+
+// Generics are INVARIANT — this does not compile
+List<Object> list = new ArrayList<String>();   // ❌ compile error
+```
+
+| | Arrays | Generics |
+|---|---|---|
+| **Variance** | Covariant (`String[]` is an `Object[]`) | Invariant (`List<String>` is **not** a `List<Object>`) |
+| **Type info at runtime** | **Reified** — the array knows its element type | **Erased** — the list does not |
+| **Error timing** | Runtime (`ArrayStoreException`) | **Compile time** ✅ |
+
+> [!IMPORTANT]
+> **This mismatch is the whole reason generic array creation is banned.** Arrays check their element type at runtime; generics have no runtime type to check. Allowing `new T[]` would create an array that cannot police its own stores, so an unsafe write would slip through and surface as a `ClassCastException` somewhere unrelated. Java chose to forbid the creation rather than allow the hole.
+
+```java
+// ❌ Why new T[] is illegal — the unsound scenario it prevents
+public static <T> T[] broken(int size) {
+    return new T[size];                 // ❌ compile error: generic array creation
+    // If allowed, T erases to Object, so this really creates an Object[].
+    // Assigning it to a String[] variable would then throw ClassCastException
+    // at a completely unrelated line — the very bug arrays are meant to prevent.
+}
+
+// ✅ Workaround 1 — create Object[] and cast, with a documented @SuppressWarnings
+@SuppressWarnings("unchecked")
+public static <T> T[] make(int size) {
+    return (T[]) new Object[size];      // safe ONLY if the array never escapes as T[]
+}
+
+// ✅ Workaround 2 — the correct approach: pass the runtime type
+public static <T> T[] make(Class<T> type, int size) {
+    return (T[]) Array.newInstance(type, size);   // reflection supplies the real type
+}
+
+// ✅ Workaround 3 — the usual answer: just use a List
+List<T> list = new ArrayList<>();
+```
+
+> [!TIP]
+> **`toArray(new String[0])` from Day 4 is workaround 2 in disguise** — you pass an array whose *runtime* type the method uses to allocate the result. That is why the typed overload exists at all, and why the no-arg version can only return `Object[]`. Connecting these makes both facts stick.
+
+#### Heap Pollution
+
+**Heap pollution** occurs when a variable of a parameterized type refers to an object that is not of that type. Erasure allows it; the compiler warns about it.
+
+```java
+@SuppressWarnings("unchecked")
+static void pollute() {
+    List<String> strings = new ArrayList<>();
+    List rawList = strings;              // raw type — checking disabled
+    rawList.add(42);                     // ❗ an Integer is now inside a List<String>
+
+    String s = strings.get(0);           // ❌ ClassCastException — thrown HERE,
+}                                        //    far from where the bug was introduced
+```
+
+> [!CAUTION]
+> **The damage surfaces at the read, not the write.** The compiler inserts the cast at `get()`, so the `ClassCastException` points at innocent code. This is why "unchecked" warnings must be taken seriously — every one of them is a place where heap pollution could occur.
+
+#### Generic Varargs and `@SafeVarargs`
+
+```java
+// ⚠️ Warning: Possible heap pollution from parameterized vararg type T
+public static <T> List<T> listOf(T... items) {      // T... is really T[] — a generic array!
+    return Arrays.asList(items);
+}
+```
+
+The compiler must create an array to hold the varargs, and a generic array is exactly what it cannot safely create — hence the warning on every generic varargs method.
+
+```java
+// ❗ The unsafe pattern the warning protects against
+@SafeVarargs                                   // ← a LIE in this case
+static <T> T[] leak(T... args) { return args; }  // exposes the array to the caller
+
+static void boom() {
+    String[] strings = leak("a", "b");         // ❌ ClassCastException at runtime
+}                                              //    the array is really an Object[]
+```
+
+```java
+// ✅ @SafeVarargs applied honestly — we only READ from the array
+@SafeVarargs
+public static <T> List<T> listOf(T... items) {
+    return new ArrayList<>(Arrays.asList(items));   // never stores into or returns items
+}
+```
+
+| Rule | Detail |
+|------|--------|
+| When is `@SafeVarargs` honest? | The method only **reads** the varargs array and never lets it escape |
+| What makes it unsafe? | Storing into the array, or returning/publishing it |
+| Where can it be applied? | `static` methods, `final` instance methods, constructors, and `private` methods (Java 9+) |
+| Why not on non-final methods? | An override could violate the guarantee the annotation promises |
+
+> [!IMPORTANT]
+> **`@SafeVarargs` suppresses the warning; it does not make anything safe.** You are asserting to the compiler that you have checked. `List.of`, `Arrays.asList` and `EnumSet.of` all carry it legitimately. If an interviewer asks about it, the answer is: *"It documents that a generic varargs method does not leak or pollute its implicitly-created array — the compiler cannot verify that, so the author takes responsibility."*
+
+---
+
+### 3.12 Recursive Generic Bounds — `<T extends Comparable<T>>`
+
+This signature appears throughout the JDK and confuses nearly everyone the first time.
+
+```java
+public static <T extends Comparable<T>> T max(List<T> list) { … }
+//              └──────────┬─────────┘
+//              "T must be comparable TO ITSELF"
+```
+
+#### Why the Self-Reference Is Necessary
+
+```java
+// ❌ Too loose — T could be comparable to something unrelated
+public static <T extends Comparable> T max(List<T> list) { … }    // raw — unchecked warnings
+
+// ❌ Still too loose
+public static <T extends Comparable<Object>> T max(List<T> list) { … }
+// String implements Comparable<String>, NOT Comparable<Object> — so String wouldn't qualify
+
+// ✅ Exactly right
+public static <T extends Comparable<T>> T max(List<T> list) {
+    T best = list.get(0);
+    for (T item : list) if (item.compareTo(best) > 0) best = item;   // compareTo(T) — type-safe
+    return best;
+}
+```
+
+#### The Production-Grade Version
+
+```java
+// What Collections.max actually declares:
+public static <T extends Object & Comparable<? super T>> T max(Collection<? extends T> coll)
+```
+
+| Piece | Why |
+|-------|-----|
+| `Comparable<? super T>` | Lets `T` inherit `compareTo` from a **superclass** — e.g. `InPatient` comparable via `Patient` |
+| `Collection<? extends T>` | PECS: the collection is a **producer**, so `extends` |
+| `& Object` | Historical — forces erasure to `Object` for binary compatibility with pre-generics code |
+
+> [!IMPORTANT]
+> **`Comparable<? super T>` rather than `Comparable<T>` is the practical upgrade.** If `Patient implements Comparable<Patient>` and `InPatient extends Patient` adds no comparison of its own, then `InPatient` is **not** `Comparable<InPatient>` — it is `Comparable<Patient>`. With the strict bound, `max(List<InPatient>)` fails to compile. With `? super T`, it works. This is PECS applied to a type bound rather than a parameter, and it is a genuinely senior-level observation.
+
+#### Self-Referential Generics for Fluent Builders
+
+The same pattern solves a real design problem: making a fluent API inheritable.
+
+```java
+// ❌ Without self-referential generics, the chain breaks on inheritance
+class Builder {
+    Builder name(String n) { … ; return this; }     // returns Builder
+}
+class PatientBuilder extends Builder {
+    PatientBuilder ward(String w) { … ; return this; }
+}
+new PatientBuilder().name("A").ward("ICU");   // ❌ name() returned Builder — no ward()!
+
+// ✅ The "curiously recurring generic pattern"
+abstract class Builder<SELF extends Builder<SELF>> {
+    @SuppressWarnings("unchecked")
+    protected SELF self() { return (SELF) this; }
+
+    SELF name(String n) { … ; return self(); }       // returns the SUBCLASS type
+}
+class PatientBuilder extends Builder<PatientBuilder> {
+    PatientBuilder ward(String w) { … ; return self(); }
+}
+new PatientBuilder().name("A").ward("ICU");   // ✅ chains in any order
+```
+
+> [!NOTE]
+> **This is called the Curiously Recurring Template Pattern (CRTP)**, borrowed from C++. You have used it without noticing: Spring Security's `HttpSecurity`, JPA's `CriteriaBuilder` chains, AssertJ's `AbstractAssert<SELF, ACTUAL>` and Lombok's `@SuperBuilder` all rely on it. Naming the pattern and giving one JDK/framework example is a compact way to demonstrate depth on Day 21's design-patterns material too.
+
+> [!TIP]
+> **From Your Project**: Your Healthcare DTO builders are single-level, so they never needed this. It becomes necessary the moment you have a `BaseDto.Builder` with shared fields (`createdBy`, `timestamp`) and subclass builders that add their own — without the self type, calling a base method mid-chain drops you back to the base builder and the subclass methods disappear. That is a concrete, honest answer to "have you used advanced generics?"
+
+---
+
+### 3.13 Reading Real Generic Signatures
+
+The practical test of generics knowledge is not writing them — it is reading a JDK or Spring signature and knowing immediately what it accepts. Work through these and the rest become easy.
+
+#### `Collections.copy`
+
+```java
+public static <T> void copy(List<? super T> dest, List<? extends T> src)
+//                               └── CONSUMER ──┘       └── PRODUCER ──┘
+```
+`dest` receives elements → `super`. `src` supplies elements → `extends`. PECS in a single signature, and the classic example to quote.
+
+#### `Collectors.toMap`
+
+```java
+public static <T, K, U> Collector<T, ?, Map<K, U>> toMap(
+        Function<? super T, ? extends K> keyMapper,
+        Function<? super T, ? extends U> valueMapper)
+```
+
+| Piece | Reading |
+|-------|---------|
+| `T` | the stream element type |
+| `K`, `U` | the resulting key and value types |
+| `Function<? super T, ...>` | the function **consumes** `T`, so a `Function<Object, K>` is also acceptable |
+| `... ? extends K>` | the function **produces** `K`, so returning a subtype of `K` is fine |
+| `Collector<T, ?, Map<K,U>>` | the `?` is the mutable accumulator type — deliberately hidden, because callers must not depend on it |
+
+> [!IMPORTANT]
+> **`? super T` on a `Function` parameter and `? extends R` on its return is the universal shape for callbacks.** Once you see that `Function<? super T, ? extends R>` simply means "anything that can accept a T and gives back something assignable to R", every functional signature in the JDK becomes readable. `Comparator<? super T>`, `Predicate<? super T>` and `Consumer<? super T>` follow the identical rule.
+
+#### `Optional.flatMap`
+
+```java
+public <U> Optional<U> flatMap(Function<? super T, ? extends Optional<? extends U>> mapper)
+```
+Three wildcards deep, but each is mechanical: consume a `T` (or supertype), produce an `Optional` (or subtype) of a `U` (or subtype).
+
+#### Spring Data's Repository
+
+```java
+public interface JpaRepository<T, ID> extends PagingAndSortingRepository<T, ID> { … }
+public interface PatientRepository extends JpaRepository<Patient, Long> { … }
+//                                                       └ entity  └ primary-key type
+```
+This is why `findById` returns `Optional<Patient>` and takes a `Long` without you writing a single generic — the interface hierarchy resolves `T` and `ID` once, at the declaration.
+
+#### `ResponseEntity<T>`
+
+```java
+public ResponseEntity<PatientDto> getPatient(@PathVariable String id) {
+    return ResponseEntity.ok(service.findById(id));       // T = PatientDto
+}
+public ResponseEntity<List<PatientDto>> getAll() {
+    return ResponseEntity.ok(service.findAll());          // T = List<PatientDto>
+}
+public ResponseEntity<Void> delete(@PathVariable String id) {
+    service.delete(id);
+    return ResponseEntity.noContent().build();            // T = Void for an empty body
+}
+```
+
+> [!TIP]
+> **`ResponseEntity<Void>` is the idiomatic return for a `204 No Content`.** `Void` (capital V) is the uninstantiable placeholder class used exactly for "this generic slot is deliberately empty" — distinct from the `void` keyword. Knowing why it exists is a neat detail for the REST discussion on Day 16.
+
+#### A Signature-Reading Checklist
+
+```
+1. What are the type parameters?        <T, K, U>       — declared before the return type
+2. Which parameters PRODUCE values?     → ? extends
+3. Which parameters CONSUME values?     → ? super
+4. Is any ? unbounded?                  → the caller must not depend on that type
+5. What does the return type bind to?   → usually determines inference at the call site
+```
+
+---
+
+### 3.14 Generics Scenario Workshop
+
+> *"Write a method that copies every element from one list into another."*
+
+```java
+// ❌ Too rigid — only works when the types are identical
+public static <T> void copy(List<T> dest, List<T> src) { … }
+
+// ✅ Flexible — copy List<Integer> into List<Number>
+public static <T> void copy(List<? super T> dest, List<? extends T> src) {
+    for (T item : src) dest.add(item);
+}
+copy(new ArrayList<Number>(), List.of(1, 2, 3));    // ✅ now legal
+```
+
+> *"Write a method that sums any collection of numbers."*
+
+```java
+// ❌ List<Integer> is NOT a List<Number> — generics are invariant
+public static double sum(List<Number> nums) { … }
+sum(List.of(1, 2, 3));                        // ❌ compile error
+
+// ✅ Producer → extends
+public static double sum(List<? extends Number> nums) {
+    double total = 0;
+    for (Number n : nums) total += n.doubleValue();
+    return total;
+}
+sum(List.of(1, 2, 3));          // ✅ List<Integer>
+sum(List.of(1.5, 2.5));         // ✅ List<Double>
+```
+
+> [!CAUTION]
+> **You cannot `add` to a `List<? extends Number>`** (except `null`). The compiler knows the list holds *some* subtype of `Number` but not which one, so no value is provably safe to insert. This "read-only-ness" is the practical meaning of `extends`, and it is the most common generics follow-up question.
+
+> *"Write a generic method with two type parameters that returns the one that compares larger."*
+
+```java
+public static <T extends Comparable<? super T>> T larger(T a, T b) {
+    return a.compareTo(b) >= 0 ? a : b;
+}
+```
+
+> *"Design a type-safe heterogeneous container."*
+
+```java
+// A map where each key's TYPE determines its value's type — Effective Java Item 33
+public class TypeSafeContext {
+    private final Map<Class<?>, Object> store = new HashMap<>();
+
+    public <T> void put(Class<T> type, T instance) {
+        store.put(Objects.requireNonNull(type), type.cast(instance));   // ⭐ runtime check
+    }
+
+    public <T> T get(Class<T> type) {
+        return type.cast(store.get(type));      // cast() is the type-safe alternative to (T)
+    }
+}
+
+TypeSafeContext ctx = new TypeSafeContext();
+ctx.put(String.class, "hello");
+ctx.put(Patient.class, patient);
+String s  = ctx.get(String.class);      // ✅ no cast needed at the call site
+Patient p = ctx.get(Patient.class);     // ✅ and no ClassCastException possible
+```
+
+> [!IMPORTANT]
+> **`Class<T>` is a *type token* — it carries the runtime type that erasure removed.** This is the standard workaround for every "I need the type at runtime" problem: pass the `Class` object explicitly. It powers `Array.newInstance`, Jackson's `readValue(json, Patient.class)`, Spring's `getBean(PatientService.class)`, and JDBC's `getObject(1, Long.class)`. Recognising the pattern across all of those is a strong answer to "how do you work around type erasure?"
+
+> [!TIP]
+> **From Your Project**: Your `RestTemplate` calls use exactly this. `restTemplate.getForObject(url, PatientDto.class)` passes a type token so Jackson knows what to deserialize into. For a generic type the token is not enough — `List<PatientDto>.class` does not exist — so you need `ParameterizedTypeReference<List<PatientDto>>`, an anonymous subclass that captures the full generic type in its **class signature**, which erasure does preserve. That contrast — erased at the instance level, retained in the class signature — is the sharpest illustration of what type erasure actually does and does not remove.
+
+---
+
+### 3.15 Wildcard Capture & the Helper-Method Idiom
+
+You will eventually hit an error message containing `capture of ?`. It looks cryptic; the cause and the fix are both mechanical.
+
+#### The Problem
+
+```java
+// ❌ Will not compile
+public static void swapFirstTwo(List<?> list) {
+    Object tmp = list.get(0);
+    list.set(0, list.get(1));       // ❌ error: no suitable method found for set(int, Object)
+    list.set(1, tmp);               //    required: int, CAP#1   found: int, Object
+}
+```
+
+The compiler knows the list holds *some specific* type — it just does not know which. It names that unknown type `CAP#1` (a **capture**). `list.get(0)` produces a `CAP#1`, but by the time you store it in an `Object` variable, that identity is lost, so `set` refuses it.
+
+#### The Fix — A Private Generic Helper
+
+```java
+// ✅ The wildcard is "captured" into a real type parameter T
+public static void swapFirstTwo(List<?> list) {
+    swapHelper(list);                        // the compiler binds ? to a concrete T here
+}
+
+private static <T> void swapHelper(List<T> list) {
+    T tmp = list.get(0);                     // now the type has a NAME
+    list.set(0, list.get(1));                // ✅ compiles — both sides are T
+    list.set(1, tmp);
+}
+```
+
+> [!IMPORTANT]
+> **This is the "wildcard capture helper" idiom, and it is in the JDK itself** — `Collections.swap`, `Collections.reverse` and `Collections.shuffle` all delegate to private generic helpers for exactly this reason. The public method keeps the flexible wildcard signature; the private one gives the type a name so the body can manipulate it. If you are shown a `capture of ?` error in an interview, this is the answer.
+
+#### When You Need a Wildcard vs a Type Parameter
+
+```java
+// Use a WILDCARD when the type appears exactly once and the body doesn't need its name
+public static void printAll(List<?> list) {
+    for (Object o : list) System.out.println(o);      // never needs to know the type
+}
+
+// Use a TYPE PARAMETER when the type appears more than once, or the body manipulates it
+public static <T> void copy(List<T> dest, List<T> src) { … }
+public static <T> T firstOf(List<T> list) { return list.get(0); }   // return type needs T
+```
+
+| Situation | Choose |
+|-----------|--------|
+| The type is mentioned once, read-only | `List<?>` |
+| Two parameters must have the *same* type | `<T>` |
+| The return type depends on the parameter type | `<T>` |
+| You need to insert into the collection | `<T>` or `? super T` |
+| Maximum caller flexibility on an input | `? extends T` / `? super T` |
+
+#### `List<?>` vs `List<Object>` vs Raw `List`
+
+```java
+List<?>       anything  = new ArrayList<String>();   // ✅ any parameterization
+List<Object>  objects   = new ArrayList<String>();   // ❌ compile error — invariant!
+List          raw       = new ArrayList<String>();   // ⚠️ legal, but unchecked
+
+anything.add("x");       // ❌ cannot add anything but null — the type is unknown
+objects.add("x");        // ✅ but only a List<Object> can be assigned to it
+raw.add("x");            // ⚠️ compiles with an unchecked warning; type safety is gone
+```
+
+| | `List<?>` | `List<Object>` | raw `List` |
+|---|---|---|---|
+| Accepts a `List<String>`? | ✅ | ❌ | ✅ |
+| Can you `add("x")`? | ❌ (only `null`) | ✅ | ⚠️ unchecked |
+| Type-safe? | ✅ | ✅ | ❌ |
+| Use it? | For read-only parameters | When you genuinely hold `Object`s | **Never** in new code |
+
+> [!IMPORTANT]
+> **`List<?>` is the type-safe replacement for the raw type.** Both accept any parameterization, but `List<?>` forbids the unsafe write that makes raw types dangerous. If you find yourself reaching for a raw `List` to accept "any list", the correct declaration is `List<?>`. That substitution is the single most useful practical takeaway from wildcards.
+
+#### Nested Wildcards
+
+```java
+List<List<?>>           a;    // a list of lists, each holding some unknown type
+List<? extends List<?>> b;    // a list of "something that is a list of unknown"
+Map<String, List<? extends Patient>> c;   // values are lists of some Patient subtype
+
+// ❗ The common mistake — wildcards do NOT nest implicitly
+List<List<String>> nested = new ArrayList<>();
+List<List<?>> wild = nested;              // ❌ compile error — invariance applies at EVERY level
+List<? extends List<?>> ok = nested;      // ✅ this is the correct widening
+```
+
+> [!CAUTION]
+> **Invariance applies at every level of nesting.** `List<List<String>>` is not a `List<List<?>>`, for the same reason `List<String>` is not a `List<Object>`: if it were, you could add a `List<Integer>` to it. Each level needs its own `? extends` to widen. This is the most common source of confusion once wildcards go two levels deep.
+
+---
+
+### 3.16 Generic Type Bounds With Multiple Constraints
+
+A type parameter can carry more than one bound, separated by `&`.
+
+```java
+// T must be BOTH Comparable AND Serializable
+public static <T extends Comparable<T> & Serializable> T maxSerializable(List<T> list) { … }
+
+// A bound may name one class and any number of interfaces
+public static <T extends Patient & Auditable & Serializable> void process(T item) {
+    item.getId();          // from Patient
+    item.getAuditTrail();  // from Auditable
+}
+```
+
+| Rule | Detail |
+|------|--------|
+| Order matters | The **class** bound, if any, must come **first** |
+| How many classes? | At most one — Java has single inheritance |
+| How many interfaces? | Unlimited |
+| Erasure target | The **leftmost** bound — `T` erases to `Patient` above, `Comparable` in the first example |
+
+> [!IMPORTANT]
+> **The leftmost bound determines erasure, which affects binary compatibility.** `<T extends Serializable & Comparable<T>>` erases `T` to `Serializable`; reordering to `<T extends Comparable<T> & Serializable>` erases it to `Comparable`. The two are source-compatible but produce different bytecode signatures, so reordering bounds in a published library is a **binary-incompatible change**. This is why `Collections.max` is declared `<T extends Object & Comparable<? super T>>` — the redundant-looking `Object` pins erasure to `Object` for compatibility with pre-generics callers.
+
+---
+
+### 3.17 What Type Erasure Removes — and What It Keeps
+
+The nuance most candidates miss: erasure does **not** delete every trace of generics. It removes the type from *instances*, while keeping it in *declarations*.
+
+```java
+// ❌ ERASED — not available at runtime
+List<String> list = new ArrayList<>();
+list.getClass();                          // class java.util.ArrayList — no <String>
+list instanceof List<String>;             // ❌ compile error — illegal generic type for instanceof
+
+// ✅ RETAINED — recoverable via reflection
+class PatientRepo implements Repository<Patient, Long> { }   // in the class signature
+class Holder { List<String> names; }                          // in the field signature
+void method(Map<String, Patient> m) { }                       // in the method signature
+```
+
+```java
+// Reading a retained generic type from a field declaration
+Field f = Holder.class.getDeclaredField("names");
+ParameterizedType t = (ParameterizedType) f.getGenericType();
+System.out.println(t.getActualTypeArguments()[0]);   // class java.lang.String ✅
+```
+
+| Location | Erased at runtime? | How frameworks exploit it |
+|----------|-------------------|--------------------------|
+| Instance of `ArrayList<String>` | ✅ Erased | — |
+| Field declaration | ❌ **Kept** | Jackson deserializes `List<Patient>` fields correctly |
+| Method parameter/return declaration | ❌ **Kept** | Spring resolves `List<Handler>` injection points |
+| `class X implements Y<Patient>` | ❌ **Kept** | Spring Data derives the entity type from `JpaRepository<Patient, Long>` |
+| Local variable | ✅ Erased | — |
+
+> [!IMPORTANT]
+> **"Generics are erased" is only half true, and the other half is what makes Spring and Jackson work.** Generic types survive in class, field and method *signatures* (the `Signature` attribute in the class file), which is why `ParameterizedTypeReference` and Jackson's `TypeReference` are built as anonymous subclasses — creating a subclass puts the full generic type into a class signature, where erasure cannot reach it. Being able to explain that mechanism is one of the strongest generics answers available.
+
+```java
+// The anonymous-subclass trick, made explicit
+ParameterizedTypeReference<List<PatientDto>> ref =
+        new ParameterizedTypeReference<List<PatientDto>>() {};   // ⭐ note the braces
+//                                                          └── creates a SUBCLASS,
+//      whose class signature records "extends ParameterizedTypeReference<List<PatientDto>>"
+
+ResponseEntity<List<PatientDto>> resp = restTemplate.exchange(
+        url, HttpMethod.GET, null, ref);        // Spring can now build the right type
+```
+
+> [!CAUTION]
+> **Forgetting the trailing `{}` breaks it silently.** Without the braces you create an instance, not a subclass, and there is no class signature to read — so the generic type really is gone. The same applies to Jackson's `new TypeReference<List<Patient>>() {}` and Guava's `TypeToken`. The two characters are the entire mechanism.
+
+---
+
 ## 4. Common Mistakes & Anti-Patterns
 
 ### Mistake 1: Using HashMap in Multi-threaded Code
@@ -975,6 +2478,40 @@ tree.put(null, "value");  // 💥 NullPointerException! (needs to compare keys)
 // ConcurrentHashMap: NO null key ❌, NO null value ❌
 // Hashtable: NO null key ❌, NO null value ❌
 ```
+
+---
+
+### Mistake 9: Assuming `ConcurrentHashMap` Makes Your Logic Atomic
+
+```java
+// ❌ Thread-safe map, still a lost-update race
+ConcurrentHashMap<String, Integer> counts = new ConcurrentHashMap<>();
+Integer c = counts.get(key);                 // thread A reads 5
+counts.put(key, c == null ? 1 : c + 1);      // thread B also read 5 → both write 6
+
+// ✅ One atomic call
+counts.merge(key, 1, Integer::sum);
+```
+A thread-safe collection guarantees that each individual method is atomic. It says nothing about a *sequence* of methods — the gap between `get` and `put` is exactly where another thread interleaves. Every check-then-act and read-modify-write pattern needs one of the atomic compound methods (`merge`, `compute`, `computeIfAbsent`, `putIfAbsent`, `replace(k, old, new)`), or an explicit lock. This is the single most common concurrency bug in otherwise careful code.
+
+---
+
+### Mistake 10: Using a Wildcard in a Return Type
+
+```java
+// ❌ Forces every caller to deal with the wildcard
+public List<? extends Patient> getPatients() { … }
+
+List<? extends Patient> list = service.getPatients();
+list.add(newPatient);        // ❌ compile error — caller can't add anything
+```
+
+```java
+// ✅ Return a concrete parameterized type; use wildcards on PARAMETERS
+public List<Patient> getPatients() { … }
+public void addAll(Collection<? extends Patient> source) { … }   // flexible where it helps
+```
+Wildcards exist to make **inputs** flexible. In a return type they make outputs awkward: the caller cannot add to the result, often cannot assign it cleanly, and the wildcard propagates through their code like a virus. Effective Java Item 31 states the rule directly — *do not use wildcard types as return types*. Accept wildcards, return concrete types.
 
 ---
 
@@ -1513,6 +3050,16 @@ class MyProcessor implements Processor<String>, Processor<Integer> { }
 > - [ ] Understand type erasure — generics erased at compile time, replaced with Object/bound
 > - [ ] Know generics restrictions (no primitives, no new T(), no new T[], no instanceof T)
 > - [ ] Can predict output for all tricky questions
+> - [ ] Can use `floorEntry`/`ceilingEntry` for tier and time-series lookups
+> - [ ] Know that `ConcurrentHashMap` atomicity is per-method, not per-sequence
+> - [ ] Know `ConcurrentSkipListMap` for sorted + concurrent, and that `size()` is O(n)
+> - [ ] Can implement an LRU cache with `LinkedHashMap` and explain the O(1) claim
+> - [ ] Know why `ArrayDeque` beats both `Stack` and `LinkedList`
+> - [ ] Can trace `PriorityQueue` sift-up/sift-down and name its three traps
+> - [ ] Can explain bridge methods and why covariant returns need them
+> - [ ] Know why `new T[]` is illegal and what `@SafeVarargs` actually promises
+> - [ ] Can read `Function<? super T, ? extends R>` at a glance
+> - [ ] Know the wildcard-capture helper idiom and what erasure KEEPS
 
 ---
 

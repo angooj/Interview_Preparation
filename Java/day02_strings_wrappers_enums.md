@@ -16,12 +16,16 @@
    - 1.6 All Important String Methods
    - 1.7 String Comparison — All Ways
    - 1.8 String Conversion
+   - 1.9 String Formatting & Text Blocks
+   - 1.10 Regular Expressions — The String Methods That Use Them
+   - 1.11 StringBuilder Internals — Capacity, Growth & the Full API
 2. [Wrapper Classes & Autoboxing](#2-wrapper-classes--autoboxing)
    - 2.1 What Are Wrapper Classes
    - 2.2 Autoboxing & Unboxing
    - 2.3 Integer Cache (Trap!)
    - 2.4 Parsing & Converting
    - 2.5 Common Traps
+   - 2.6 Wrapper Deep Dive — `Number`, Overflow & the Caches You Forgot
 3. [Enums — More Than Constants](#3-enums--more-than-constants)
    - 3.1 Why Enums Exist
    - 3.2 Enum Basics
@@ -29,6 +33,7 @@
    - 3.4 Enum with Abstract Methods
    - 3.5 EnumSet & EnumMap
    - 3.6 Enum as Singleton
+   - 3.8 Enum Internals — What the Compiler Actually Generates
 4. [Inner Classes — Classes Inside Classes](#4-inner-classes--classes-inside-classes)
    - 4.1 Why Inner Classes
    - 4.2 Member Inner Class
@@ -36,6 +41,7 @@
    - 4.4 Local Inner Class
    - 4.5 Anonymous Inner Class
    - 4.6 Anonymous Class vs Lambda
+   - 4.7 Inner Class Internals — Generated Files, Hidden References & Leaks
 5. [Common Mistakes & Anti-Patterns](#common-mistakes--anti-patterns)
 6. [Interview Questions & Answers (55+)](#6-interview-questions--answers)
 
@@ -346,12 +352,12 @@ s.replaceFirst("[aeiou]","*");// "H*llo World"   — only first match
 #### Splitting & Joining
 
 ```java
-String csv = "Angooj,28,Kolkata,Engineer";
+String csv = "Amit,28,Bengaluru,Engineer";
 
-String[] parts = csv.split(",");       // {"Angooj", "28", "Kolkata", "Engineer"}
-String[] limit = csv.split(",", 3);    // {"Angooj", "28", "Kolkata,Engineer"} — max 3 parts
+String[] parts = csv.split(",");       // {"Amit", "28", "Bengaluru", "Engineer"}
+String[] limit = csv.split(",", 3);    // {"Amit", "28", "Bengaluru,Engineer"} — max 3 parts
 
-String joined = String.join("-", parts);  // "Angooj-28-Kolkata-Engineer"
+String joined = String.join("-", parts);  // "Amit-28-Bengaluru-Engineer"
 
 // Java 11 — split by lines
 String multi = "Line1\nLine2\nLine3";
@@ -412,6 +418,350 @@ String s2 = String.valueOf(chars);       // "Hello"
 byte[] bytes = "Hello".getBytes();       // UTF-8 bytes
 String s = new String(bytes, StandardCharsets.UTF_8);   // "Hello"
 ```
+
+---
+
+### 1.9 String Formatting & Text Blocks
+
+Concatenating with `+` is fine for two pieces. For anything structured — log lines, SQL, error messages, reports — formatting is clearer and faster.
+
+#### `String.format()` and `printf()`
+
+```java
+String name = "Amit";
+int age = 28;
+double salary = 75000.5;
+
+// format() RETURNS a String
+String s = String.format("Name: %s, Age: %d, Salary: %.2f", name, age, salary);
+// "Name: Amit, Age: 28, Salary: 75000.50"
+
+// printf() PRINTS directly (returns PrintStream, not String)
+System.out.printf("Name: %s, Age: %d%n", name, age);
+
+// Java 15+: instance method, reads left-to-right
+String t = "Name: %s, Age: %d".formatted(name, age);
+```
+
+| Specifier | Meaning | Example | Output |
+|-----------|---------|---------|--------|
+| `%s` | String (calls `toString()`) | `format("%s", 42)` | `42` |
+| `%d` | Decimal integer | `format("%d", 42)` | `42` |
+| `%f` | Floating point (6 decimals default) | `format("%f", 3.14)` | `3.140000` |
+| `%.2f` | Float, 2 decimal places | `format("%.2f", 3.14159)` | `3.14` |
+| `%,d` | Integer with grouping separators | `format("%,d", 1234567)` | `1,234,567` |
+| `%10s` | Right-align in 10 columns | `format("[%10s]", "hi")` | `[        hi]` |
+| `%-10s` | Left-align in 10 columns | `format("[%-10s]", "hi")` | `[hi        ]` |
+| `%05d` | Zero-pad to 5 digits | `format("%05d", 42)` | `00042` |
+| `%x` / `%X` | Hexadecimal | `format("%X", 255)` | `FF` |
+| `%b` | Boolean | `format("%b", null)` | `false` |
+| `%n` | Platform-correct newline | — | `\n` or `\r\n` |
+| `%%` | A literal percent sign | `format("100%%")` | `100%` |
+
+> [!CAUTION]
+> **Use `%n`, not `\n`, inside `printf`/`format`.** `\n` is always a Unix line feed; `%n` emits the platform's line separator. On a Windows build agent, a file written with `\n` and one written with `%n` differ — a real source of "works on my machine" diffs in generated reports.
+
+> [!CAUTION]
+> **`%d` will not accept a `double`.** `String.format("%d", 3.5)` throws `IllegalFormatConversionException` at **runtime**, not compile time, because the varargs parameter is `Object...`. Format-string bugs are runtime bugs — this is why modern logging frameworks prefer `{}` placeholders that never throw.
+
+#### Text Blocks (Java 15+)
+
+```java
+// ❌ Before — unreadable, easy to break
+String sql = "SELECT p.patient_id, p.name, a.admission_date\n" +
+             "FROM patient p\n" +
+             "JOIN admission a ON a.patient_id = p.patient_id\n" +
+             "WHERE a.status = 'ACTIVE'";
+
+// ✅ Java 15+ text block — a String literal spanning lines
+String sql = """
+        SELECT p.patient_id, p.name, a.admission_date
+        FROM patient p
+        JOIN admission a ON a.patient_id = p.patient_id
+        WHERE a.status = 'ACTIVE'
+        """;
+```
+
+**Rules that trip people up:**
+
+| Rule | Detail |
+|------|--------|
+| Opening delimiter | `"""` **must** be followed by a line terminator — content cannot start on the same line |
+| Incidental indentation | The compiler strips the common leading whitespace across all lines *and* the closing delimiter line |
+| Closing delimiter position | Its indentation participates in the stripping calculation — move it left to keep more indentation |
+| Trailing newline | Present if `"""` is on its own line; suppress it by ending the last content line with `\` |
+| Type | Still an ordinary `String` — no new type, and it is interned like any other literal |
+
+```java
+String s = """
+        Hello \
+        World""";        // backslash joins lines → "Hello World", no trailing newline
+```
+
+> [!NOTE]
+> **Text blocks are a compile-time feature.** After compilation there is no trace of them — the constant pool holds one ordinary string. So `"""abc"""  == "abc"` is `true`, because both are literals resolving to the same pooled instance.
+
+#### Building Report Lines — A Practical Comparison
+
+```java
+// 1. Concatenation — fine for 2-3 fixed pieces
+String msg = "Patient " + id + " not found";
+
+// 2. String.format — best when layout matters
+String row = String.format("%-20s %5d %10.2f", name, visits, amount);
+
+// 3. StringBuilder — best inside loops
+StringBuilder sb = new StringBuilder();
+for (Patient p : patients) {
+    sb.append(p.getName()).append(',').append(p.getAge()).append('\n');
+}
+
+// 4. Stream + Collectors.joining — best for a delimited list (Day 8)
+String csv = patients.stream().map(Patient::getName)
+                     .collect(Collectors.joining(", ", "[", "]"));
+```
+
+> [!TIP]
+> **From Your Project**: In the Healthcare service, exception messages built with `String.format("Patient with ID %s not found in facility %s", patientId, facilityId)` give operations staff a message they can act on, while the audit CSV export uses `StringBuilder` inside the row loop. Note that SLF4J logging is the one place you should use **neither** — `log.info("Patient {} admitted", patientId)` defers the string construction entirely, so nothing is built when INFO is disabled.
+
+---
+
+### 1.10 Regular Expressions — The String Methods That Use Them
+
+Four `String` methods silently take a **regex**, not a plain string. Mixing them up is one of the most common Java bugs.
+
+| Method | Argument is… | Notes |
+|--------|-------------|-------|
+| `replace(CharSequence, CharSequence)` | **Literal text** | Safe — no regex interpretation |
+| `replaceAll(String, String)` | **Regex** | Replaces every match |
+| `replaceFirst(String, String)` | **Regex** | Replaces the first match only |
+| `matches(String)` | **Regex** | Must match the **entire** string |
+| `split(String)` | **Regex** | Trailing empty strings are discarded |
+
+```java
+String price = "10.50.30";
+
+price.replace(".", "-");      // "10-50-30"  ✅ literal dot
+price.replaceAll(".", "-");   // "--------"  ❌ regex '.' means ANY character!
+price.replaceAll("\\.", "-"); // "10-50-30"  ✅ escaped dot
+```
+
+> [!CAUTION]
+> **`"a.b.c".split(".")` returns an empty array.** In regex, `.` matches every character, so every character is a delimiter and every field is empty — and `split` discards trailing empties. You need `split("\\.")`. This exact bug appears in production code that parses version numbers, IPs and file extensions.
+
+#### Essential Regex Syntax
+
+```
+CHARACTER CLASSES              QUANTIFIERS              ANCHORS
+  .      any character           *    0 or more           ^    start of input
+  \d     digit [0-9]             +    1 or more           $    end of input
+  \D     non-digit               ?    0 or 1              \b   word boundary
+  \w     word char [a-zA-Z0-9_]  {n}  exactly n
+  \W     non-word char           {n,} n or more           GROUPS
+  \s     whitespace              {n,m} between n and m      ( )  capturing group
+  \S     non-whitespace                                     (?: ) non-capturing
+  [abc]  a, b, or c             GREEDY vs LAZY             |    alternation
+  [^abc] NOT a, b, or c           .*   greedy (longest)
+  [a-z]  range                    .*?  lazy (shortest)
+```
+
+> [!IMPORTANT]
+> **Java needs double backslashes.** The regex for a digit is `\d`, but in a Java string literal the backslash itself must be escaped: `"\\d"`. Every `\` in a regex becomes `\\` in source. (Text blocks do **not** change this — `"""\d"""` is still an invalid escape.)
+
+#### Validation with `matches()`
+
+```java
+"9876543210".matches("\\d{10}");                 // true  — exactly 10 digits
+"abc@mail.com".matches("^[\\w.-]+@[\\w.-]+\\.\\w{2,}$");  // true — simple email
+"P-1024".matches("P-\\d+");                      // true
+"xP-1024".matches("P-\\d+");                     // false — matches() needs FULL match
+```
+
+> [!NOTE]
+> **`matches()` anchors implicitly.** It returns true only if the *whole* string matches. To test whether a pattern occurs *somewhere*, use `Pattern`/`Matcher.find()` instead — a distinction interviewers like, because most candidates assume `matches()` behaves like `contains()`.
+
+#### `Pattern` and `Matcher` — When You Need More
+
+```java
+import java.util.regex.*;
+
+String log = "Patient P-1024 admitted; Patient P-2048 discharged";
+
+Pattern pattern = Pattern.compile("P-(\\d+)");   // compile ONCE, reuse
+Matcher matcher = pattern.matcher(log);
+
+while (matcher.find()) {
+    System.out.println("Full match: " + matcher.group(0));  // "P-1024"
+    System.out.println("Captured id: " + matcher.group(1)); // "1024"
+    System.out.println("At index: " + matcher.start());
+}
+```
+```
+Output:
+Full match: P-1024
+Captured id: 1024
+At index: 8
+Full match: P-2048
+Captured id: 2048
+At index: 33
+```
+
+| Method | Purpose |
+|--------|---------|
+| `Pattern.compile(regex)` | Compiles the pattern — **expensive**, do it once |
+| `matcher.matches()` | Whole input must match |
+| `matcher.find()` | Finds the next match anywhere; call repeatedly |
+| `matcher.lookingAt()` | Matches from the start, but need not consume all input |
+| `matcher.group(n)` | Text of capturing group `n` (`0` = the entire match) |
+| `matcher.replaceAll(s)` | Replace every match |
+
+> [!CAUTION]
+> **Never call `Pattern.compile()` inside a loop or a hot method.** Compiling a regex is orders of magnitude more expensive than matching with a compiled one. Hoist it into a `private static final Pattern` field. `String.replaceAll()` and `String.matches()` recompile on **every single call** — convenient for one-offs, wasteful in a loop.
+
+```java
+// ✅ The production pattern
+public class PatientIdValidator {
+    private static final Pattern ID_PATTERN = Pattern.compile("^P-\\d{4,10}$");
+
+    public boolean isValid(String id) {
+        return id != null && ID_PATTERN.matcher(id).matches();
+    }
+}
+```
+
+> [!TIP]
+> **From Your Project**: The Healthcare APIs validate identifiers with `@Pattern(regexp = "^P-\\d{4,10}$")` on the request DTO, which Hibernate Validator compiles once and reuses across requests. That is the same optimization as the static `Pattern` field — you get it for free from the framework, which is a good thing to point out when an interviewer asks how you validate input.
+
+---
+
+### 1.11 StringBuilder Internals — Capacity, Growth & the Full API
+
+You know `StringBuilder` is mutable and faster in loops. Interviewers go one level deeper: *how* is it mutable, and what does it cost?
+
+#### Internal Structure
+
+```
+StringBuilder sb = new StringBuilder();     // default capacity 16
+
+┌──────────── StringBuilder (extends AbstractStringBuilder) ────────────┐
+│  byte[] value   →  ┌───┬───┬───┬───┬───┬───┬───┬─── … ───┬───┐        │
+│                    │   │   │   │   │   │   │   │         │   │ 16     │
+│                    └───┴───┴───┴───┴───┴───┴───┴─── … ───┴───┘        │
+│  int count = 0     ← how many slots are actually USED                 │
+│  byte coder        ← LATIN1 or UTF16 (compact strings, Java 9+)       │
+└───────────────────────────────────────────────────────────────────────┘
+
+sb.append("Healthcare");     // count becomes 10, same array reused
+sb.append(" Service API");   // needs 23 > capacity 16 → GROW
+```
+
+**The growth formula** (`AbstractStringBuilder.newCapacity`):
+
+```
+newCapacity = (oldCapacity << 1) + 2        i.e.  2 × old + 2
+
+16 → 34 → 70 → 142 → 286 → 574 → ...
+
+If that is still not enough for the requested length,
+the required length is used instead.
+Then: System.arraycopy(old, 0, new, 0, count)   ← the expensive part
+```
+
+| Constructor | Initial Capacity |
+|-------------|-----------------|
+| `new StringBuilder()` | 16 |
+| `new StringBuilder(int capacity)` | exactly `capacity` |
+| `new StringBuilder("Hello")` | `str.length() + 16` = 21 |
+| `new StringBuilder(CharSequence cs)` | `cs.length() + 16` |
+
+```java
+StringBuilder sb = new StringBuilder("Hello");
+System.out.println(sb.length());    // 5   ← characters used
+System.out.println(sb.capacity());  // 21  ← 5 + 16, slots allocated
+```
+
+> [!IMPORTANT]
+> **`length()` vs `capacity()` is a favourite question.** `length()` is how much content you have; `capacity()` is how much room the backing array has. They are almost never equal. `String` has only `length()` — it has no spare capacity, because it never grows.
+
+> [!TIP]
+> **Pre-size when you know the rough output.** `new StringBuilder(1024)` for a report row builder avoids several array copies. Each growth is an `O(n)` `arraycopy`, so a builder that ends at 5,000 characters from the default 16 performs roughly 9 reallocations, copying progressively larger arrays. This is the same "size it upfront" advice as `new ArrayList<>(expectedSize)` on Day 4.
+
+#### The Methods `String` Does Not Have
+
+```java
+StringBuilder sb = new StringBuilder("Healthcare");
+
+sb.append(" API");                 // "Healthcare API"       — the workhorse
+sb.insert(0, ">> ");               // ">> Healthcare API"    — insert at index
+sb.replace(0, 3, "** ");           // "** Healthcare API"    — replace a range
+sb.delete(0, 3);                   // "Healthcare API"       — delete a range
+sb.deleteCharAt(10);               // "HealthcareAPI"        — delete one char
+sb.reverse();                      // "IPAerachtlaeH"        — in place
+sb.setCharAt(0, 'i');              // mutate a single position
+sb.setLength(5);                   // truncate to 5 chars (or pad with '\0')
+sb.setLength(0);                   // ⭐ the idiomatic "clear and reuse"
+sb.ensureCapacity(500);            // grow ahead of a big append batch
+sb.trimToSize();                   // shrink the array to fit the content
+sb.indexOf("API");                 // search, like String
+sb.charAt(2); sb.length(); sb.toString();
+```
+
+> [!NOTE]
+> **`reverse()` exists only on `StringBuilder`/`StringBuffer`.** "Reverse a String" is the single most common coding-round warm-up, and the expected one-liner is `new StringBuilder(s).reverse().toString()`. If the interviewer says "without using library methods", fall back to a `char[]` two-pointer swap — they are testing whether you can do both.
+
+```java
+// Library one-liner
+String reversed = new StringBuilder(input).reverse().toString();
+
+// Manual two-pointer — what they ask for next
+public static String reverseManual(String input) {
+    char[] chars = input.toCharArray();
+    int left = 0, right = chars.length - 1;
+    while (left < right) {
+        char tmp = chars[left];
+        chars[left++] = chars[right];
+        chars[right--] = tmp;
+    }
+    return new String(chars);
+}
+```
+
+> [!CAUTION]
+> **`reverse()` mutates and returns `this`.** `sb.reverse()` changes `sb` itself — it is not a copy. And it is **surrogate-aware**: valid surrogate pairs (emoji, some CJK characters) are kept intact rather than being split into invalid halves.
+
+#### `setLength(0)` vs `new StringBuilder()`
+
+```java
+// ❌ Allocates a fresh builder every iteration
+for (Department d : departments) {
+    StringBuilder sb = new StringBuilder();
+    sb.append(d.getName());
+    rows.add(sb.toString());
+}
+
+// ✅ Reuses one builder and its already-grown array
+StringBuilder sb = new StringBuilder(256);
+for (Department d : departments) {
+    sb.setLength(0);                  // clears content, KEEPS capacity
+    sb.append(d.getName());
+    rows.add(sb.toString());
+}
+```
+
+#### StringBuffer — The Synchronized Sibling
+
+`StringBuffer` has an identical API; every public method is `synchronized`. That makes it thread-safe for individual calls but **not** for compound operations:
+
+```java
+StringBuffer sbuf = new StringBuffer();
+// Thread-safe individually...
+sbuf.append("a");
+// ...but this is still a race across two threads:
+if (sbuf.length() == 0) { sbuf.append("first"); }   // check-then-act, not atomic
+```
+
+> [!IMPORTANT]
+> **Why is `StringBuilder` the default despite being unsafe?** Because a builder is almost always a **local variable** inside one method — it never escapes to another thread, so synchronization is pure overhead. `StringBuffer` exists for the rare shared-builder case, and even then a lock around your own logic is usually the better design. Since Java 6's biased locking and the JIT's lock elision, the performance gap has narrowed, but the guidance has not changed: **local building → `StringBuilder`**.
 
 ---
 
@@ -666,6 +1016,140 @@ public class Test {
 ```
 
 The compiler **prefers widening over autoboxing**: `int` matches `int` directly, no need to autobox. If only `print(long)` existed, `5` would be widened to `long`.
+
+---
+
+### 2.6 Wrapper Deep Dive — `Number`, Overflow & the Caches You Forgot
+
+#### The `Number` Hierarchy
+
+```
+                         Object
+                            │
+                         Number  (abstract)
+                            │
+    ┌──────────┬──────────┬─┴────────┬──────────┬──────────┐
+  Byte      Short      Integer      Long      Float     Double     BigDecimal, BigInteger,
+                                                                    AtomicInteger, AtomicLong
+
+  NOT under Number:   Character  (extends Object)
+                      Boolean    (extends Object)
+```
+
+> [!NOTE]
+> **`Character` and `Boolean` do not extend `Number`** — they are not numeric. That is why a method taking `Number` accepts `Integer` and `Double` but rejects `Character`. It is also why `Number` has `intValue()`, `doubleValue()` etc. but no `charValue()`.
+
+Every `Number` subclass offers the same six conversions — and they **truncate silently**:
+
+```java
+Double d = 99.99;
+System.out.println(d.intValue());    // 99   ← decimal part DISCARDED, not rounded
+System.out.println(d.longValue());   // 99
+System.out.println(Math.round(d));   // 100  ← use Math.round() when you mean rounding
+```
+
+#### Which Wrappers Are Cached?
+
+The Integer cache gets all the attention, but it is not alone:
+
+| Wrapper | Cached Range | Notes |
+|---------|-------------|-------|
+| `Boolean` | `TRUE`, `FALSE` | Only two values exist — always cached |
+| `Byte` | −128 to 127 | The entire range is cached |
+| `Short` | −128 to 127 | Outside this: new object |
+| `Integer` | −128 to 127 | Upper bound tunable: `-XX:AutoBoxCacheMax=1000` |
+| `Long` | −128 to 127 | **Not** tunable |
+| `Character` | 0 to 127 | ASCII range |
+| `Float` | ❌ none | Every boxing creates a new object |
+| `Double` | ❌ none | Every boxing creates a new object |
+
+```java
+Integer a = 127,  b = 127;   System.out.println(a == b);  // true  — cached
+Integer c = 128,  d = 128;   System.out.println(c == d);  // false — new objects
+Long   e = 127L,  f = 127L;  System.out.println(e == f);  // true
+Double g = 1.0,   h = 1.0;   System.out.println(g == h);  // false — NEVER cached
+Boolean i = true, j = true;  System.out.println(i == j);  // true
+```
+
+> [!CAUTION]
+> **`Double` and `Float` are never cached**, so `==` on boxed floating-point values is false even for tiny values like `0.0`. There is no cache because the range is continuous — there is no sensible finite set to pre-create.
+
+#### Integer Overflow — Silent and Everywhere
+
+```java
+System.out.println(Integer.MAX_VALUE);        //  2147483647
+System.out.println(Integer.MAX_VALUE + 1);    // -2147483648  ← wraps, NO exception
+System.out.println(Integer.MIN_VALUE - 1);    //  2147483647
+System.out.println(Math.abs(Integer.MIN_VALUE)); // -2147483648 ← abs() returns NEGATIVE!
+```
+
+> [!IMPORTANT]
+> **`Math.abs(Integer.MIN_VALUE)` is negative.** The two's-complement range is asymmetric: `−2,147,483,648` to `+2,147,483,647`. There is no `+2147483648`, so `abs()` overflows back to itself. This is a genuine source of bugs in hash-bucket code that writes `Math.abs(key.hashCode()) % size` — if `hashCode()` returns `MIN_VALUE`, the index is negative and you get an `ArrayIndexOutOfBoundsException`. The fix is a bit mask: `(key.hashCode() & 0x7FFFFFFF) % size`, which is close to what HashMap does internally (Day 4).
+
+```java
+// Java 8+ — fail loudly instead of wrapping
+try {
+    Math.addExact(Integer.MAX_VALUE, 1);
+} catch (ArithmeticException e) {
+    System.out.println(e.getMessage());       // "integer overflow"
+}
+// Also: subtractExact, multiplyExact, incrementExact, negateExact, toIntExact
+```
+
+```java
+// The classic milliseconds-in-a-year bug
+int  msBad  = 1000 * 60 * 60 * 24 * 365;      // 1471228928  ❌ overflowed as int
+long msGood = 1000L * 60 * 60 * 24 * 365;     // 31536000000 ✅ first operand is long
+```
+
+> [!CAUTION]
+> **Putting `L` on the *result* does not help.** `long x = 1000 * 60 * 60 * 24 * 365;` still overflows, because the whole right-hand side is computed in `int` arithmetic and only then widened. At least one **operand** must be `long`.
+
+#### Useful Static Methods You Should Know
+
+```java
+Integer.parseInt("42");           // 42        — returns primitive int
+Integer.valueOf("42");            // Integer   — returns wrapper (uses the cache)
+Integer.parseInt("2A", 16);       // 42        — parse with a radix
+Integer.toBinaryString(10);       // "1010"
+Integer.toHexString(255);         // "ff"
+Integer.toOctalString(8);         // "10"
+Integer.compare(3, 7);            // -1        — null-safe, overflow-safe comparison
+Integer.max(3, 7);                // 7         (also min, sum — used by streams)
+Integer.MAX_VALUE / MIN_VALUE;    // range constants
+Integer.SIZE;                     // 32        — bits
+Integer.BYTES;                    // 4         — bytes (Java 8)
+Integer.bitCount(7);              // 3         — number of 1-bits
+Integer.reverse(1);               // -2147483648
+
+Character.isDigit('5');           // true
+Character.isLetter('a');          // true
+Character.isLetterOrDigit('_');   // false
+Character.isUpperCase('A');       // true
+Character.toUpperCase('a');       // 'A'
+Character.getNumericValue('7');   // 7
+```
+
+> [!TIP]
+> **`parseInt` vs `valueOf` in one line**: `parseInt` gives you a **primitive**, `valueOf` gives you a **wrapper object** (and consults the cache). Both throw `NumberFormatException` on bad input. If you are about to autobox the result of `parseInt`, just call `valueOf` and skip a step.
+
+> [!CAUTION]
+> **`Integer.parseInt(null)` throws `NumberFormatException`, not `NullPointerException`** — the method explicitly checks for null and reports it as a number-format problem with the message `"Cannot parse null string"`. Candidates almost always guess NPE.
+
+#### Comparing Wrappers Correctly
+
+```java
+Integer x = 1000, y = 1000;
+
+x == y                        // false ❌ reference comparison
+x.equals(y)                   // true  ✅ value comparison
+x.intValue() == y.intValue()  // true  ✅ unboxed comparison
+Integer.compare(x, y) == 0    // true  ✅ null-unsafe but overflow-safe
+Objects.equals(x, y)          // true  ✅ null-SAFE — best for possibly-null wrappers
+```
+
+> [!TIP]
+> **From Your Project**: Entity IDs from JPA are `Long`, not `long`, because they must be `null` before persist. That makes `if (patient.getId() == otherId)` a latent bug that works in testing (IDs under 128 in a seeded test DB) and fails in production (real IDs in the thousands). Use `Objects.equals(a, b)` for entity IDs — it handles both the caching trap and the null case in one call.
 
 ---
 
@@ -976,6 +1460,139 @@ DatabaseConnection.INSTANCE.getConnection();
 
 ---
 
+### 3.8 Enum Internals — What the Compiler Actually Generates
+
+An enum is not a special language primitive at runtime. It is a **final class extending `java.lang.Enum`**, and knowing that explains every enum rule you have memorised.
+
+```java
+// What you write:
+public enum Status { ACTIVE, INACTIVE }
+
+// Roughly what the compiler generates:
+public final class Status extends java.lang.Enum<Status> {
+    public static final Status ACTIVE   = new Status("ACTIVE", 0);
+    public static final Status INACTIVE = new Status("INACTIVE", 1);
+
+    private static final Status[] $VALUES = { ACTIVE, INACTIVE };
+
+    private Status(String name, int ordinal) { super(name, ordinal); }
+
+    public static Status[] values()          { return $VALUES.clone(); }
+    public static Status valueOf(String s)   { return Enum.valueOf(Status.class, s); }
+}
+```
+
+This single expansion explains the whole rule set:
+
+| Rule | Why It Follows |
+|------|---------------|
+| Enum constructors are **implicitly private** | Constants are created in the static initializer; nobody else may create one |
+| An enum **cannot extend** a class | It already extends `Enum` — Java has single inheritance |
+| An enum **can implement** interfaces | It is an ordinary class in every other respect |
+| An enum **cannot be extended** | The generated class is `final` (unless it has constant-specific bodies) |
+| Constants are **singletons** | Each is a `static final` field initialized exactly once at class load |
+| `==` is safe for comparison | Singletons — reference equality *is* value equality |
+| Enums are **inherently thread-safe** | Created during class initialization, which the JVM guarantees is thread-safe |
+
+> [!IMPORTANT]
+> **`values()` returns a defensive copy every call.** Look at the generated code: `return $VALUES.clone()`. That means `Status.values()` allocates a new array each time. Inside a loop or a hot method, cache it:
+> ```java
+> private static final Status[] CACHED = Status.values();   // clone once
+> ```
+> It also means mutating the returned array is harmless — `Status.values()[0] = null` cannot corrupt the enum.
+
+#### Methods Every Enum Inherits
+
+```java
+Status s = Status.ACTIVE;
+
+s.name();           // "ACTIVE"  — the exact declared identifier, final, cannot be overridden
+s.toString();       // "ACTIVE"  — same by default, but CAN be overridden
+s.ordinal();        // 0         — zero-based declaration position
+s.compareTo(other); // compares by ordinal — enums are Comparable
+s.getDeclaringClass();  // Status.class
+Status.valueOf("ACTIVE");   // the constant, or IllegalArgumentException
+Status.values();            // { ACTIVE, INACTIVE }
+```
+
+> [!CAUTION]
+> **`name()` is `final`; `toString()` is not.** If you override `toString()` to return `"Active Patient"`, then `valueOf("Active Patient")` still fails — `valueOf` matches against `name()`, which never changes. Keep parsing logic anchored to `name()` or to your own explicit code field.
+
+```java
+Status.valueOf("active");     // ❌ IllegalArgumentException — case-sensitive!
+Status.valueOf(null);         // ❌ NullPointerException
+```
+
+```java
+// ✅ A null-safe, case-insensitive lookup built on an explicit code
+public enum Status {
+    ACTIVE("A"), INACTIVE("I");
+
+    private final String code;
+    private static final Map<String, Status> BY_CODE =
+        Arrays.stream(values()).collect(Collectors.toMap(s -> s.code, s -> s));
+
+    Status(String code) { this.code = code; }
+
+    public static Optional<Status> fromCode(String code) {
+        return Optional.ofNullable(BY_CODE.get(code));   // no exception, no O(n) scan
+    }
+}
+```
+
+#### `EnumSet` and `EnumMap` Internals
+
+```
+EnumSet with ≤ 64 constants  →  RegularEnumSet, backed by a SINGLE long (bit vector)
+
+  enum Day { MON, TUE, WED, THU, FRI, SAT, SUN }
+  EnumSet.of(MON, WED, FRI)
+
+  bit position:  6   5   4   3   2   1   0
+                SUN SAT FRI THU WED TUE MON
+  long value:    0   0   1   0   1   0   1     = 21
+
+  contains(WED)  →  (bits & (1L << 2)) != 0     ← one CPU instruction
+  add / remove   →  a single OR / AND-NOT
+
+EnumSet with > 64 constants  →  JumboEnumSet, backed by long[]
+```
+
+`EnumMap` is backed by a plain `Object[]` indexed by `ordinal()` — no hashing, no collisions, no `Node` objects.
+
+| | `HashSet<Day>` | `EnumSet<Day>` |
+|---|---|---|
+| **Storage** | HashMap with Node objects | One `long` bit vector |
+| **contains()** | hash + bucket walk | one bitwise AND |
+| **Memory** | ~32+ bytes per element | 8 bytes total |
+| **Iteration order** | unspecified | **natural (ordinal) order**, guaranteed |
+| **null allowed** | yes | ❌ `NullPointerException` |
+
+> [!TIP]
+> **Always prefer `EnumSet`/`EnumMap` over `HashSet`/`HashMap` when keys are enums.** It is faster, smaller, and iterates in declaration order. Note both are created with factory methods — `EnumSet.of(...)`, `EnumSet.noneOf(Day.class)`, `EnumSet.allOf(Day.class)`, `EnumSet.range(MON, FRI)` — because `EnumSet` is abstract and picks Regular vs Jumbo for you.
+
+#### Enums in `switch`
+
+```java
+switch (status) {
+    case ACTIVE   -> handleActive();      // ⚠️ NO qualifier — "Status.ACTIVE" won't compile
+    case INACTIVE -> handleInactive();
+}
+```
+
+> [!NOTE]
+> **You must write `case ACTIVE`, never `case Status.ACTIVE`.** The compiler already knows the switch type and treats the labels as unqualified constant names. This is the one place in Java where omitting the type name is mandatory rather than optional — and it is a small detail interviewers enjoy checking. (Java 21's pattern-matching switch relaxes this for other constructs, but plain enum labels stay unqualified.)
+
+#### Enum Serialization — Why Singleton Holds
+
+> [!IMPORTANT]
+> **Enum serialization is special-cased by the JVM.** Only the constant's `name()` is written to the stream; on deserialization the runtime calls `valueOf()` to look up the **existing** instance. No new object is ever created. Combined with the fact that enums cannot be cloned (`Enum.clone()` is `final` and throws `CloneNotSupportedException`) and cannot be instantiated reflectively (`Constructor.newInstance()` explicitly rejects enum types), this is why **enum is the most robust Singleton implementation in Java** — it is the only one immune to reflection attacks, serialization duplication and cloning. Joshua Bloch makes exactly this argument in *Effective Java*, and quoting it lands well in an interview.
+
+> [!TIP]
+> **From Your Project**: The Healthcare `AdmissionStatus` enum (`ADMITTED`, `DISCHARGED`, `TRANSFERRED`) persists through JPA. Always map it with `@Enumerated(EnumType.STRING)`, never the default `ORDINAL` — with `ORDINAL`, inserting a new constant in the middle of the declaration silently reinterprets every existing row in the database. That is Mistake 5 in this day's list, and it is the enum bug most likely to reach production.
+
+---
+
 ## 4. Inner Classes — Classes Inside Classes
 
 ### 4.1 Why Inner Classes?
@@ -1141,7 +1758,7 @@ public class Hospital {
 > [!NOTE]
 > **What is "effectively final"?** A variable is effectively final if its value never changes after initialization — even if you don't declare it as `final`. Java 8 introduced this concept so lambdas and local inner classes don't require the `final` keyword explicitly.
 > ```java
-> String name = "Angooj";  // Never reassigned → effectively final
+> String name = "Amit";  // Never reassigned → effectively final
 > // name = "John";         // If you uncomment this → no longer effectively final → compile error in lambda
 > Runnable r = () -> System.out.println(name);  // Works because name is effectively final
 > ```
@@ -1158,7 +1775,7 @@ class MyComparator implements Comparator<String> {
         return a.length() - b.length();
     }
 }
-List<String> names = Arrays.asList("Angooj", "Rahul", "Jo");
+List<String> names = Arrays.asList("Amit", "Rahul", "Jo");
 Collections.sort(names, new MyComparator());
 
 // Anonymous inner class approach — inline, no separate class needed
@@ -1252,6 +1869,151 @@ Comparator<String> comp3 = Comparator.comparingInt(String::length);
 
 ---
 
+
+### 4.7 Inner Class Internals — Generated Files, Hidden References & Leaks
+
+#### What the Compiler Produces
+
+```java
+public class Outer {
+    class Member { }                 // member inner
+    static class Nested { }          // static nested
+    void run() {
+        class Local { }              // local inner
+        Runnable r = new Runnable() {// anonymous
+            public void run() { }
+        };
+    }
+}
+```
+
+Compiling that one source file produces **five** class files:
+
+```
+Outer.class
+Outer$Member.class      ← member inner   (name after $)
+Outer$Nested.class      ← static nested  (name after $)
+Outer$1Local.class      ← local inner    (digit prefix disambiguates scopes)
+Outer$1.class           ← anonymous      (numbered in order of appearance)
+```
+
+> [!NOTE]
+> **Anonymous classes are numbered, not named.** `Outer$1`, `Outer$2`, … in source order. That is why an anonymous class shows up in a stack trace as `Outer$1.run(Outer.java:14)` — unhelpfully anonymous. Lambdas are different again: they are not separate class files at all, they are `invokedynamic` call sites resolved at runtime, which is one reason a lambda-heavy stack trace looks like `Outer.lambda$run$0`.
+
+#### The Hidden Outer Reference
+
+```java
+public class Outer {
+    private int x = 10;
+    class Member {
+        void show() { System.out.println(x); }   // reaches Outer's private field
+    }
+}
+
+// The compiler rewrites Member as roughly:
+class Outer$Member {
+    final Outer this$0;                          // ⭐ HIDDEN reference to the enclosing instance
+    Outer$Member(Outer outer) { this.this$0 = outer; }
+    void show() { System.out.println(this$0.x); }
+}
+```
+
+This synthetic `this$0` field explains three things at once:
+
+1. **Why a member inner class needs an outer instance**: `new Outer().new Member()` — there is nothing to assign to `this$0` otherwise.
+2. **Why a member inner class cannot declare static members** (before Java 16): it is conceptually tied to an instance, so a per-class static member would be contradictory. Java 16 relaxed this.
+3. **Why non-static inner classes leak memory** — the next section.
+
+| | Member Inner | Static Nested |
+|---|---|---|
+| Holds `this$0`? | ✅ Yes | ❌ No |
+| Needs an outer instance? | ✅ `outer.new Inner()` | ❌ `new Outer.Nested()` |
+| Can access outer's instance fields? | ✅ Yes | ❌ Only static ones |
+| Can declare static members? | Java 16+ only | ✅ Always |
+| Memory-leak risk | ✅ Yes | ❌ No |
+
+> [!CAUTION]
+> **The inner-class memory leak.** A non-static inner class instance keeps its *entire* enclosing object alive, even if it never uses a single field from it. If that inner instance is stored in a long-lived collection, cache or listener registry, the outer object — and everything it references — can never be collected.
+> ```java
+> // ❌ Every task holds the whole ReportService alive
+> public class ReportService {
+>     private byte[] buffer = new byte[50_000_000];   // dragged along for the ride
+>     class Task implements Runnable {                 // non-static → holds this$0
+>         public void run() { /* never touches ReportService */ }
+>     }
+>     public Runnable make() { return new Task(); }    // stored in a scheduler forever
+> }
+>
+> // ✅ static nested — no hidden reference, ReportService can be collected
+>     static class Task implements Runnable { ... }
+> ```
+> **The rule**: make a nested class `static` unless it genuinely needs the outer instance. This is Effective Java Item 24, and it is one of the highest-value habits you can name in an interview.
+
+#### Accessing the Outer Instance Explicitly
+
+```java
+public class Outer {
+    private String name = "OUTER";
+    class Inner {
+        private String name = "INNER";
+        void print(String name) {                  // parameter shadows both
+            System.out.println(name);              // parameter        → "PARAM"
+            System.out.println(this.name);         // Inner's field    → "INNER"
+            System.out.println(Outer.this.name);   // ⭐ Outer's field → "OUTER"
+        }
+    }
+    public static void main(String[] args) {
+        new Outer().new Inner().print("PARAM");
+    }
+}
+```
+```
+Output:
+PARAM
+INNER
+OUTER
+```
+
+> [!IMPORTANT]
+> **`Outer.this` is the qualified-this syntax** and it only exists for inner classes. From a *static* nested class there is no `Outer.this` to reach for — another consequence of the missing `this$0`.
+
+#### Why Local and Anonymous Classes Need "Effectively Final"
+
+```java
+void schedule() {
+    int retries = 3;                        // local variable — lives on the STACK
+    Runnable r = () -> System.out.println(retries);
+    executor.submit(r);                     // may run LONG after schedule() returned
+    // retries = 5;                         // ❌ would make it non-effectively-final
+}
+```
+
+When `schedule()` returns, its stack frame is destroyed. The `Runnable` therefore cannot point at the stack slot — the compiler **copies the value** into a synthetic field of the generated class. If the original variable could still change afterwards, the copy and the original would silently diverge. Java avoids that entire class of bug by requiring the variable to be **final or effectively final** (assigned exactly once).
+
+> [!NOTE]
+> **"Effectively final" (Java 8+) simply means you *could* add `final` without a compile error.** Before Java 8 you had to write `final` explicitly; the rule itself has not changed, only the ceremony.
+
+```java
+// ✅ The standard workaround when you need mutation
+int[] counter = {0};                       // the ARRAY reference is effectively final
+list.forEach(item -> counter[0]++);        // the array CONTENTS may change
+// Better in real code: AtomicInteger, or a stream reduction (Day 8)
+```
+
+#### Choosing Between the Four
+
+| Use Case | Right Choice |
+|----------|-------------|
+| Helper type needed only by the outer class, no outer state | **Static nested** (e.g. `Map.Entry`, a `Builder`) |
+| Helper that must read/write outer instance state | **Member inner** |
+| Type needed inside exactly one method | **Local inner** |
+| One-off implementation with state or multiple methods | **Anonymous** |
+| One-off implementation of a *functional* interface | **Lambda** (Day 8) |
+
+> [!TIP]
+> **From Your Project**: The `Builder` classes on your Healthcare DTOs are `static` nested classes — `new PatientDto.Builder()` works without a `PatientDto` instance, which is precisely the point, since the builder's job is to create one. Had they been non-static member classes, you would have needed an existing `PatientDto` to build a `PatientDto`. Pointing that out is a clean, concrete answer to "when would you use a static nested class?"
+
+---
 
 ## Common Mistakes & Anti-Patterns
 
@@ -2381,17 +3143,17 @@ System.out.println(b1 + " " + b2 + " " + b3 + " " + b4 + " " + b5);
 **Answer**: Both use format specifiers to create formatted strings:
 
 ```java
-String name = "Angooj";
+String name = "Amit";
 int age = 28;
 double salary = 75000.50;
 
 // String.format() — returns formatted String
 String result = String.format("Name: %s, Age: %d, Salary: %.2f", name, age, salary);
-// "Name: Angooj, Age: 28, Salary: 75000.50"
+// "Name: Amit, Age: 28, Salary: 75000.50"
 
 // printf — prints formatted output directly
 System.out.printf("Name: %-10s Age: %03d%n", name, age);
-// "Name: Angooj     Age: 028"
+// "Name: Amit     Age: 028"
 ```
 
 Common format specifiers:
@@ -2426,6 +3188,14 @@ Common format specifiers:
 > - [ ] Can explain all 4 types of inner classes
 > - [ ] Know when anonymous class is needed vs lambda
 > - [ ] Can predict output for all tricky questions in this document
+> - [ ] Know `String.format` specifiers and why `%n` beats `\n`
+> - [ ] Know which String methods take a regex (`replaceAll`, `split`, `matches`)
+> - [ ] Can explain why `"a.b".split(".")` returns an empty array
+> - [ ] Know StringBuilder's growth formula (2n+2) and `length()` vs `capacity()`
+> - [ ] Know which wrappers are cached and why `Double` never is
+> - [ ] Can explain why `Math.abs(Integer.MIN_VALUE)` is negative
+> - [ ] Can describe what the compiler generates for an enum (and why `values()` clones)
+> - [ ] Understand `this$0`, the inner-class memory leak, and why nested should be `static`
 
 ---
 

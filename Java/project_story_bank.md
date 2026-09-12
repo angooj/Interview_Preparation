@@ -363,13 +363,13 @@
 
 ### "Tell me about your greatest achievement." (STAR)
 
-> **Situation**: During my college years, the Smart India Hackathon 2019 (Software Edition) was announced — a national-level hackathon organized by the Government of India with thousands of teams competing.
+> **Situation**: *(Fill in your own achievement — a national/college-level hackathon, a competition win, or a major production delivery.)* A national-level hackathon was announced, with thousands of teams competing.
 >
 > **Task**: Our team of 6 was challenged to build a software solution for a real government problem statement within 36 continuous hours.
 >
 > **Action**: I contributed to the solution architecture and backend development. We divided responsibilities clearly — I handled the API layer and data processing. We collaborated intensely, did rapid iterations, and presented our solution to a panel of industry experts.
 >
-> **Result**: We **won the Smart India Hackathon 2019**. This experience taught me how to deliver under extreme pressure, collaborate effectively, and present technical solutions to non-technical stakeholders. It also validated my problem-solving skills at a national level.
+> **Result**: We **won the competition**. This experience taught me how to deliver under extreme pressure, collaborate effectively, and present technical solutions to non-technical stakeholders. It also validated my problem-solving skills at a national level.
 
 ---
 
@@ -425,8 +425,8 @@ Use this as a quick lookup during interview prep:
 | Tight deadline | Healthcare | Admission Assessment module delivery |
 | Mentoring | Healthcare | Onboarding junior developer |
 | Mistake & learning | Healthcare | Deployment failure → Flyway adoption |
-| Achievement | College | Smart India Hackathon 2019 Winner |
-| Competitive Programming | College | ICPC regionals (2x), CodeChef Div 1 (1835) |
+| Achievement | Personal | *Add your own standout achievement here* |
+| Competitive Programming | Personal | *Add your own coding-contest background here* |
 
 ---
 

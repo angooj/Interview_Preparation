@@ -1,52 +1,31 @@
 # 🧠 INIT.md — Complete Conversation Memory & Content Generation Guide
 
 > **WHAT IS THIS FILE?**
-> This file is a complete record of all conversations, decisions, and agreements between Angooj Kumar Singh and an AI assistant for generating Java interview preparation study materials. If you are an AI reading this file for the first time, this is ALL the context you need. Read it fully before generating any content.
+> This file is a complete record of all conversations, decisions, and agreements between the user and an AI assistant for generating Java interview preparation study materials. If you are an AI reading this file for the first time, this is ALL the context you need. Read it fully before generating any content.
 >
 > **HOW TO USE**: Attach this file at the start of any new conversation and say:
 > "Read this init.md file and generate Day X material."
 >
-> **Last Updated**: Aug 25, 2026
+> **Last Updated**: Sep 12, 2026
 
 ---
 
 ## PART 1: WHO AM I (User Profile)
 
 ### Personal Details
-- **Name**: Angooj Kumar Singh
-- **Email**: jnv.angooj@gmail.com
-- **Phone**: +91 7003315201
-- **Location**: Kolkata, India
 
 ### Education
-| Level | Institution | Year | Score |
-|-------|-----------|------|-------|
-| B.Tech (CSE) | FIEM, Kolkata | 2016-2020 | DGPA: 8.42/10.0 |
-| Senior Secondary (CBSE) | JNV, Banipur | 2015 | 78.20% |
-| Secondary (CBSE) | JNV, Banipur | 2013 | CGPA: 9.0/10.0 |
 
 ### Current Role
-- **Company**: Cognizant Technology Solutions
-- **Designation**: Software Engineer
-- **Duration**: Aug 2020 – Present (~6 years)
-- **Location**: Kolkata, India
+
 
 ### Technical Skills
 - **Primary**: Core Java, Java 8, Spring Boot, Spring MVC, REST API, Microservices
 - **Database**: MS SQL Server, PL/SQL
 - **Tools**: Git, Postman, Eclipse/IntelliJ, SSMS
 
-### Competitive Programming & Achievements
-- 🏆 **Smart India Hackathon 2019 — Winner** (National-level, Government of India)
-- 🏆 HumAIn 2019 — Top 20 Finalist
-- 🏆 ACM ICPC Regionalist — 2017 & 2018
-- 🏆 CodeChef — Max Rating 1835, Division 1
 
 ### Links
-- LinkedIn: angooj
-- CodeChef: angooj
-- HackerRank: angooj
-- ICPC ID: S9CQUDOI6PB3
 
 ---
 
@@ -160,7 +139,7 @@ These projects are referenced throughout the study materials in "From Your Proje
 
 ### Conversation 7: File Location Decision
 - User said: "Use this folder and make any further changes into this one only"
-- **File location**: `/Users/angoojsingh/Documents/GitHub/Interview_Preparation/Java/`
+- **File location**: `Java/` folder in the repo root
 - **File naming**: `dayXX_<topic_summary>.md`
 
 ### Conversation 8: Focus Directive
@@ -264,7 +243,7 @@ Every question title MUST have exactly one label:
 
 | Metric | Target |
 |--------|--------|
-| **Total Lines** | 2,000 – 2,800 per day |
+| **Total Lines** | 3,000 – 3,800 per day |
 | **Questions** | 55 – 65 per day with detailed answers |
 | **ASCII Diagrams** | 3 – 5 per day minimum |
 | **Comparison Tables** | 3 – 5 per day minimum |
@@ -286,9 +265,9 @@ Every question title MUST have exactly one label:
 | 2 | Aug 19 | **Strings, Wrappers, Enums, Inner Classes**: String Pool, immutability (5 reasons), StringBuilder/StringBuffer, all methods, Wrapper autoboxing/Integer Cache, Enum advanced (constructors/methods/abstract/singleton), Inner Classes (all 4 types) | ✅ Done |
 | 3 | Aug 20 | **Exception Handling + Object Class**: Throwable hierarchy, Error vs Exception, checked vs unchecked, try-catch-finally (6 scenarios), throw vs throws, exception propagation, multi-catch, try-with-resources (AutoCloseable, suppressed exceptions), exception chaining, custom exceptions, best practices (12 rules), Object class all 11 methods, equals/hashCode contract, clone (shallow vs deep) | ✅ Done |
 | 4 | Aug 21 | **Collections Part 1**: Collection/Map hierarchy, ArrayList internals (50% growth), LinkedList internals (doubly-linked), Vector/Stack (legacy), CopyOnWriteArrayList, HashSet (backed by HashMap), LinkedHashSet, TreeSet/NavigableSet, EnumSet (bit vector), **HashMap deep dive** (buckets, hash function, put/get flow, collision, treeification, rehashing), fail-fast vs fail-safe, Comparable vs Comparator | ✅ Done |
-| 5 | Aug 22 | **Collections Part 2 + Generics**: LinkedHashMap (LRU), TreeMap, ConcurrentHashMap (Java 7 segments vs Java 8 CAS), Hashtable, WeakHashMap, IdentityHashMap, EnumMap, PriorityQueue (min-heap), ArrayDeque (stack/queue), Generics (wildcards `? extends`/`? super`, type erasure, bounded types, PECS) | ❌ Pending |
-| 6 | Aug 23 | **Multithreading**: Thread vs Runnable, thread lifecycle (6 states), start() vs run(), sleep/join/yield, thread priority, daemon threads, synchronized (method/block), volatile, deadlock/livelock/starvation, wait/notify/notifyAll, producer-consumer | ❌ Pending |
-| 7 | Aug 24 | **Concurrency API**: ExecutorService, ThreadPoolExecutor (core/max/queue), Callable vs Runnable, Future, CompletableFuture (supplyAsync/thenApply/thenCombine/allOf), CountDownLatch, CyclicBarrier, Semaphore, ReentrantLock, ReadWriteLock, Phaser, ConcurrentHashMap, CopyOnWriteArrayList, BlockingQueue, Atomic classes | ❌ Pending |
+| 5 | Aug 22 | **Collections Part 2 + Generics**: LinkedHashMap (LRU), TreeMap, ConcurrentHashMap (Java 7 segments vs Java 8 CAS), Hashtable, WeakHashMap, IdentityHashMap, EnumMap, PriorityQueue (min-heap), ArrayDeque (stack/queue), Generics (wildcards `? extends`/`? super`, type erasure, bounded types, PECS) | ✅ Done |
+| 6 | Aug 23 | **Multithreading**: Thread vs Runnable, thread lifecycle (6 states), start() vs run(), sleep/join/yield, thread priority, daemon threads, synchronized (method/block), volatile, deadlock/livelock/starvation, wait/notify/notifyAll, producer-consumer | ✅ Done |
+| 7 | Aug 24 | **Concurrency API**: ExecutorService, ThreadPoolExecutor (core/max/queue), Callable vs Runnable, Future, CompletableFuture (supplyAsync/thenApply/thenCombine/allOf), CountDownLatch, CyclicBarrier, Semaphore, ReentrantLock, ReadWriteLock, Phaser, ConcurrentHashMap, CopyOnWriteArrayList, BlockingQueue, Atomic classes | ✅ Done |
 
 ### Week 2: Java 8+ Features & SQL
 
@@ -320,7 +299,7 @@ Every question title MUST have exactly one label:
 | 21 | Sep 7 | **Design Patterns**: Singleton (eager/lazy/double-checked/enum), Factory, Abstract Factory, Builder, Prototype, Adapter, Decorator, Proxy, Strategy, Observer, Template Method, Facade, Command, Iterator, MVC — with real project examples | ❌ Pending |
 | 22 | Sep 8 | **System Design Basics + SOLID**: SOLID principles (with Healthcare project examples for each), DRY/KISS/YAGNI, system design basics (load balancer, CDN, caching layers, database sharding, horizontal vs vertical scaling, CAP theorem, rate limiting), design a URL shortener / parking lot (basic level) | ❌ Pending |
 | 23 | Sep 9 | **HR + Behavioral Part 1**: Self-introduction (2-minute script), "Tell me about yourself", "Why are you leaving?", "Where do you see yourself in 5 years?", "What are your strengths/weaknesses?", "Why should we hire you?", salary negotiation, notice period | ❌ Pending |
-| 24 | Sep 10 | **HR + Behavioral Part 2**: STAR stories (Situation-Task-Action-Result) for: technical challenge, tight deadline, team conflict, mentoring, mistake & learning, greatest achievement (SIH 2019), leadership, handling pressure | ❌ Pending |
+| 24 | Sep 10 | **HR + Behavioral Part 2**: STAR stories (Situation-Task-Action-Result) for: technical challenge, tight deadline, team conflict, mentoring, mistake & learning, greatest achievement, leadership, handling pressure | ❌ Pending |
 
 ### Week 5: Revision & Mock Interviews
 
@@ -338,19 +317,22 @@ Every question title MUST have exactly one label:
 ## PART 7: COMPLETED FILES
 
 ### File Location
-- **Project root**: `/Users/angoojsingh/Documents/GitHub/Interview_Preparation/`
-- **Study materials**: `/Users/angoojsingh/Documents/GitHub/Interview_Preparation/Java/`
-- **Roadmap**: `/Users/angoojsingh/Documents/GitHub/Interview_Preparation/README.md`
+- **Project root**: repository root (`Interview_Preparation/`)
+- **Study materials**: `Java/`
+- **Roadmap**: `README.md`
 
 ### Completed Files Summary
 
 | File | Lines | Questions | Key Sections |
 |------|-------|-----------|-------------|
-| `day01_java_basics_oop.md` | ~2,700 | 65 (🟢🟡🔴) | JDK/JRE/JVM diagram, Data Types, Operators, Control Flow, Arrays, Packages, 4 OOP Pillars, Object Class (11 methods), Relationships (IS-A/HAS-A), Keywords, Constructors, Memory Model (Stack/Heap diagram), 8 Common Mistakes |
-| `day02_strings_wrappers_enums.md` | ~2,400 | 55 (🟢🟡🔴) | String Pool diagram, immutability (5 reasons), String/StringBuilder/StringBuffer, Integer Cache diagram, Wrapper traps, Enum advanced, Inner Classes (4 types), 8 Common Mistakes |
-| `day03_exceptions_object_class.md` | ~2,200 | 55 (🟢🟡🔴) | Throwable hierarchy tree, Error vs Exception, Checked vs Unchecked, try-catch-finally (6 flow scenarios), throw vs throws, multi-catch, try-with-resources (AutoCloseable, suppressed), Custom exception hierarchy (Healthcare), Best practices (12 rules), equals/hashCode contract, clone (shallow/deep diagram), 8 Common Mistakes |
-| `day04_collections_part1.md` | ~2,400 | 65 (🟢🟡🔴) | Collection + Map hierarchy diagrams, ArrayList internals (growth diagram), LinkedList internals (Node diagram), HashSet = HashMap (source code), TreeSet/NavigableSet, EnumSet (bit vector diagram), HashMap deep dive (buckets diagram, hash function, put() flowchart, collision handling, Java 7 vs 8, treeification, get() flow, rehashing), Fail-fast/Fail-safe (modCount), Comparable vs Comparator, 8 Common Mistakes |
-| `project_story_bank.md` | ~700 | — | 25+ ready-to-use interview stories mapping technical topics to Healthcare/Timesheet/Supply Chain projects, 5 STAR behavioral stories, Quick topic-to-story reference card |
+| `day01_java_basics_oop.md` | ~3,436 | 65 (🟢🟡🔴) | JDK/JRE/JVM diagram, Data Types, Operators, Control Flow, Arrays, Packages, 4 OOP Pillars, Object Class (11 methods), Relationships (IS-A/HAS-A), Keywords, Constructors, Memory Model (Stack/Heap diagram), 8 Common Mistakes |
+| `day02_strings_wrappers_enums.md` | ~3,202 | 55 (🟢🟡🔴) | String Pool diagram, immutability (5 reasons), String/StringBuilder/StringBuffer, Integer Cache diagram, Wrapper traps, Enum advanced, Inner Classes (4 types), 8 Common Mistakes |
+| `day03_exceptions_object_class.md` | ~3,041 | 55 (🟢🟡🔴) | Throwable hierarchy tree, Error vs Exception, Checked vs Unchecked, try-catch-finally (6 flow scenarios), throw vs throws, multi-catch, try-with-resources (AutoCloseable, suppressed), Custom exception hierarchy (Healthcare), Best practices (12 rules), equals/hashCode contract, clone (shallow/deep diagram), 8 Common Mistakes |
+| `day04_collections_part1.md` | ~3,025 | 65 (🟢🟡🔴) | Collection + Map hierarchy diagrams, ArrayList internals (growth diagram), LinkedList internals (Node diagram), HashSet = HashMap (source code), TreeSet/NavigableSet, EnumSet (bit vector diagram), HashMap deep dive (buckets diagram, hash function, put() flowchart, collision handling, Java 7 vs 8, treeification, get() flow, rehashing), Fail-fast/Fail-safe (modCount), Comparable vs Comparator, 8 Common Mistakes |
+| `day05_collections_part2_generics.md` | ~3,066 | 60 (🟢🟡🔴) | LinkedHashMap (insertion vs access order, LRU cache), TreeMap/NavigableMap (Red-Black tree), ConcurrentHashMap (Java 7 segments vs Java 8 CAS + per-bin synchronized), Hashtable/WeakHashMap/IdentityHashMap/EnumMap, PriorityQueue (min-heap), ArrayDeque (circular array), Generics (bounded types, wildcards, PECS, type erasure), 8 Common Mistakes |
+| `day06_multithreading.md` | ~3,036 | 60 (🟢🟡🔴) | Thread vs Runnable, 6-state lifecycle diagram, start() vs run(), sleep/join/yield, daemon threads, synchronized (method vs block), volatile vs synchronized, Java Memory Model & happens-before, deadlock/livelock/starvation, wait/notify/notifyAll, Producer-Consumer, 8 Common Mistakes |
+| `day07_concurrency_api.md` | ~3,015 | 60 (🟢🟡🔴) | ExecutorService, ThreadPoolExecutor (core/max/queue/rejection policies), Callable vs Runnable, Future, CompletableFuture chaining, ReentrantLock/ReadWriteLock, CountDownLatch/CyclicBarrier/Semaphore, BlockingQueue, Atomic classes + CAS, LongAdder, ThreadLocal leaks, ForkJoinPool, 8 Common Mistakes |
+| `project_story_bank.md` | ~440 | — | 25+ ready-to-use interview stories mapping technical topics to Healthcare/Timesheet/Supply Chain projects, 5 STAR behavioral stories, Quick topic-to-story reference card |
 
 ---
 
@@ -374,7 +356,7 @@ Every question title MUST have exactly one label:
 - Don't propose improvements or suggestions — user said "focus on content"
 - Don't ask clarifying questions — use best judgment
 - Don't skip topics — cover everything from basic to advanced
-- Don't write less than 2,000 lines — target 2,000-2,800
+- Don't write less than 3,000 lines — target 3,000-3,800
 - Don't write less than 55 questions — target 55-65
 - Don't create cheat sheets, mini exercises, or mobile quizzes (rejected)
 - Don't create directory structures or file management commands
@@ -426,17 +408,18 @@ Notice: detailed explanation, ASCII bit visualization, interview tip, explains t
 
 ## PART 10: NEXT STEPS
 
-**The next day to generate is Day 5**. Topics from the roadmap:
-- LinkedHashMap (insertion order, access order for LRU)
-- TreeMap (Red-Black tree, SortedMap, NavigableMap)
-- ConcurrentHashMap deep dive (Java 7 segment locking vs Java 8 CAS + synchronized per node)
-- Hashtable vs HashMap vs ConcurrentHashMap comparison
-- WeakHashMap, IdentityHashMap, EnumMap
-- PriorityQueue (min-heap, Comparator)
-- ArrayDeque (circular array, stack + queue usage)
-- Generics (type parameters, bounded types, wildcards, PECS principle, type erasure)
+**The next day to generate is Day 8**. Topics from the roadmap (Java 8 Part 1 — Lambda & Streams):
+- Lambda expressions (syntax forms, effectively-final variable capture, lambda vs anonymous inner class)
+- Functional interfaces: `Predicate`, `Function`, `Consumer`, `Supplier`, `BiPredicate`, `BiFunction`, `BiConsumer`, `UnaryOperator`, `BinaryOperator`
+- `@FunctionalInterface`, default and static methods on functional interfaces
+- Method references — all 4 types (static, bound instance, unbound instance, constructor)
+- Stream creation: `stream()`, `Stream.of()`, `Arrays.stream()`, `iterate()`, `generate()`, `IntStream.range()`
+- Intermediate ops: `filter`, `map`, `flatMap`, `distinct`, `sorted`, `peek`, `limit`, `skip`, `mapToInt/Long/Double`
+- Terminal ops: `forEach`, `collect`, `reduce`, `count`, `min/max`, `findFirst/findAny`, `anyMatch/allMatch/noneMatch`
+- `Collectors`: `toList/toSet/toMap`, `joining`, `counting`, `groupingBy` (single + multi-level), `partitioningBy`, `summarizing*`, `collectingAndThen`
+- Lazy evaluation, short-circuiting, parallel streams (ForkJoinPool, when to use/avoid)
 
-After Day 5, proceed sequentially: Day 6 (Multithreading), Day 7 (Concurrency API), etc.
+After Day 8, proceed sequentially: Day 9 (Optional + Date/Time API), Day 10 (Java 9–17 + Serialization + I/O), Day 11–12 (SQL), etc.
 
 ---
 

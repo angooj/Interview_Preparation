@@ -13,6 +13,7 @@
    - 1.3 Error vs Exception
    - 1.4 Checked vs Unchecked Exceptions
    - 1.5 Common Exceptions You Must Know
+   - 1.6 Errors in Practice — The Three You Will Actually Meet
 2. [Exception Handling Mechanisms](#2-exception-handling-mechanisms)
    - 2.1 try-catch-finally
    - 2.2 Execution Flow in All Scenarios
@@ -21,12 +22,16 @@
    - 2.5 Multi-catch (Java 7)
    - 2.6 try-with-resources (Java 7)
    - 2.7 Exception Chaining
+   - 2.8 Stack Traces — Reading Them, and What They Cost
+   - 2.9 Exceptions in Method Overriding, Constructors & Interfaces
 3. [Custom Exceptions & Best Practices](#3-custom-exceptions--best-practices)
    - 3.1 When to Create Custom Exceptions
    - 3.2 Creating Custom Checked Exception
    - 3.3 Creating Custom Unchecked Exception
    - 3.4 Building a Real Exception Hierarchy
    - 3.5 Best Practices (12 Rules)
+   - 3.6 Exception Handling in a Spring Boot REST API
+   - 3.7 Exception Handling Patterns for Unreliable Systems
 4. [Object Class — The Root of Everything](#4-object-class--the-root-of-everything)
    - 4.1 All 11 Methods
    - 4.2 toString()
@@ -35,7 +40,9 @@
    - 4.5 The equals/hashCode Contract
    - 4.6 clone() — Shallow vs Deep Copy
    - 4.7 finalize(), getClass(), wait/notify
-5. [Common Mistakes & Anti-Patterns](#5-common-mistakes--anti-patterns)
+   - 4.8 The `java.util.Objects` Utility Class
+   - 4.9 Records — equals, hashCode and toString for Free
+5. [Common Mistakes & Anti-Patterns (10)](#5-common-mistakes--anti-patterns)
 6. [Interview Questions & Answers (60+)](#6-interview-questions--answers)
 
 ---
@@ -191,6 +198,87 @@ public void divide() {
 | `InterruptedException` | Thread is interrupted while sleeping/waiting | `Thread.sleep()` interrupted |
 | `ParseException` | Parsing fails | `new SimpleDateFormat("dd/MM").parse("abc")` |
 | `CloneNotSupportedException` | `clone()` on non-Cloneable class | Object doesn't implement `Cloneable` |
+
+---
+
+### 1.6 Errors in Practice — The Three You Will Actually Meet
+
+You already know you should not catch `Error`. But you *will* see these in logs, and being able to diagnose them on the spot is a strong signal in an interview.
+
+#### `StackOverflowError`
+
+```java
+public class StackDemo {
+    static int depth = 0;
+    static void recurse() { depth++; recurse(); }   // no base case
+
+    public static void main(String[] args) {
+        try {
+            recurse();
+        } catch (StackOverflowError e) {
+            System.out.println("Blew up at depth: " + depth);   // ~10,000–20,000
+        }
+    }
+}
+```
+
+```
+Each thread gets its own stack (default ~512KB–1MB, tune with -Xss)
+
+  ┌──────────────┐  ← stack limit
+  │ recurse() #N │
+  │ recurse() #3 │   Each frame holds: local variables, operand stack,
+  │ recurse() #2 │   return address. Frames are never popped because
+  │ recurse() #1 │   no call ever returns → the stack fills → Error.
+  │   main()     │
+  └──────────────┘
+```
+
+| Real cause | How it shows up |
+|-----------|----------------|
+| Missing or unreachable recursion base case | A repeating pattern of the same few frames |
+| Mutually recursive `toString()` / `equals()` | Two class names alternating in the trace |
+| **Bidirectional JPA relationship serialized to JSON** | `Patient → Admission → Patient → …` repeating forever |
+| Cyclic Spring bean dependency resolved lazily | Proxy frames repeating |
+
+> [!TIP]
+> **From Your Project**: The JPA version is the one you are most likely to hit. `Patient` has `List<Admission>`, and `Admission` has a back-reference to `Patient`. Jackson serializes Patient → its admissions → each admission's patient → its admissions… until the stack dies. The fixes are `@JsonManagedReference`/`@JsonBackReference`, `@JsonIgnore` on the back-reference, or — best — returning a **DTO** that simply does not contain the cycle. "Return DTOs, not entities" is a strong answer here because it solves the lazy-loading problem at the same time.
+
+#### `OutOfMemoryError` — Read the Suffix
+
+The message after the colon tells you which region failed, and they have completely different causes:
+
+| Message | Region | Typical Cause |
+|---------|--------|---------------|
+| `Java heap space` | Heap | A genuine leak, an unbounded cache, or loading too much data at once |
+| `GC overhead limit exceeded` | Heap | The JVM spent >98% of time in GC and recovered <2% — a leak, caught earlier |
+| `Metaspace` | Metaspace | Too many loaded classes — classloader leaks in app servers, heavy proxy/CGLIB generation |
+| `Requested array size exceeds VM limit` | Heap | Allocating an array near `Integer.MAX_VALUE` |
+| `unable to create new native thread` | OS | Thread leak — creating threads without a pool |
+
+```java
+// The classic production cause: loading an unbounded result set
+List<Patient> all = repository.findAll();   // ❌ 4 million rows → heap death
+// ✅ Page it
+Page<Patient> page = repository.findAll(PageRequest.of(0, 500));
+```
+
+> [!CAUTION]
+> **Do not "fix" an `OutOfMemoryError` by raising `-Xmx`.** That only buys time if the underlying problem is a leak — the heap fills more slowly and dies later, usually at a worse moment. Raising the heap is correct only when the working set is genuinely larger than the allocation. Diagnose first with a heap dump (`-XX:+HeapDumpOnOutOfMemoryError`).
+
+#### `NoClassDefFoundError` vs `ClassNotFoundException`
+
+This pair is asked constantly and is genuinely confusing.
+
+| | `ClassNotFoundException` | `NoClassDefFoundError` |
+|---|---|---|
+| **Type** | Checked **Exception** | **Error** |
+| **When** | Explicit dynamic loading: `Class.forName()`, `loader.loadClass()` | The class was present at **compile** time but missing/broken at **runtime** |
+| **Common cause** | A JDBC driver string that is wrong or a missing JAR | Missing JAR at runtime, **or** a failed static initializer (see Day 1 §15.5.5) |
+| **Catchable?** | Yes, you must catch or declare it | Technically yes, but you should not |
+
+> [!IMPORTANT]
+> **The non-obvious cause of `NoClassDefFoundError` is a class that failed to initialize.** If a static block threw, the first attempt reports `ExceptionInInitializerError` and every later attempt reports `NoClassDefFoundError` for a class that is sitting right there in the JAR. When you see it in a log, always scroll up for the first occurrence — the real cause is there.
 
 ---
 
@@ -637,6 +725,223 @@ throw re;
 
 ---
 
+### 2.8 Stack Traces — Reading Them, and What They Cost
+
+#### Anatomy of a Stack Trace
+
+```
+Exception in thread "main" java.lang.IllegalStateException: Admission already closed
+    at com.health.service.AdmissionService.close(AdmissionService.java:88)      ← where THROWN
+    at com.health.service.AdmissionService.discharge(AdmissionService.java:52)
+    at com.health.web.AdmissionController.discharge(AdmissionController.java:34)
+    at com.health.Application.main(Application.java:12)                          ← where it STARTED
+Caused by: java.sql.SQLException: Connection reset by peer                       ← the ROOT CAUSE
+    at com.mysql.cj.jdbc.ConnectionImpl.execSQL(ConnectionImpl.java:1204)
+    ... 3 more                                                                   ← frames identical to above
+    Suppressed: java.lang.IllegalStateException: Connection already closed        ← from try-with-resources
+        at com.health.db.Connection.close(Connection.java:41)
+```
+
+| Part | What It Tells You |
+|------|------------------|
+| First line | Exception type + message |
+| **Top** `at` frame | Where the exception was **created/thrown** — start debugging here |
+| **Bottom** `at` frame | The entry point that began the call chain |
+| `Caused by:` | The wrapped original exception — **read the LAST `Caused by`** for the real problem |
+| `... N more` | N frames identical to the enclosing trace, elided for brevity |
+| `Suppressed:` | An exception from a `close()` that was discarded so the primary could propagate |
+
+> [!TIP]
+> **Reading order for a production log**: jump to the **last** `Caused by` block first — that is the root cause. Then read its **top** frame — that is the line of code that failed. Everything above is wrapping. Candidates who say "I read the stack trace from the bottom up" are half right; the precise answer is "last `Caused by`, then its top frame."
+
+#### Programmatic Access
+
+```java
+try {
+    service.discharge(id);
+} catch (ServiceException e) {
+    StackTraceElement[] frames = e.getStackTrace();
+    StackTraceElement origin = frames[0];
+
+    origin.getClassName();    // "com.health.service.AdmissionService"
+    origin.getMethodName();   // "close"
+    origin.getFileName();     // "AdmissionService.java"
+    origin.getLineNumber();   // 88
+
+    Throwable root = e;
+    while (root.getCause() != null) root = root.getCause();   // walk to root cause
+    System.out.println("Root: " + root);
+}
+```
+
+| Method | Returns |
+|--------|---------|
+| `getMessage()` | The message you passed to the constructor |
+| `getLocalizedMessage()` | Same by default; overridable for i18n |
+| `getCause()` | The wrapped exception, or `null` |
+| `getStackTrace()` | `StackTraceElement[]`, index 0 = throw site |
+| `setStackTrace(...)` | Replace the trace (framework/testing use) |
+| `getSuppressed()` | Exceptions discarded by try-with-resources |
+| `addSuppressed(t)` | Attach one manually |
+| `printStackTrace()` | Print to **`System.err`** — see the warning below |
+| `fillInStackTrace()` | Re-capture the trace at the current point |
+
+> [!CAUTION]
+> **`e.printStackTrace()` does not belong in production code.** It writes to `System.err`, bypassing your logging framework entirely — so it misses your log file, your log level, your correlation ID, your ELK pipeline, and your alerting. In a container it lands in stdout/stderr with no context at all. Always use `log.error("Failed to discharge patient {}", id, e)` — note the exception is passed as the **last argument with no `{}` placeholder**, which is the SLF4J idiom that prints the full trace.
+
+#### Why Exceptions Are Expensive — and When They Are Not
+
+The cost is almost entirely in **`fillInStackTrace()`**, which walks the entire call stack when the exception object is constructed.
+
+```java
+// ❌ Exceptions as flow control — the anti-pattern, quantified
+for (String raw : millionInputs) {
+    try {
+        values.add(Integer.parseInt(raw));
+    } catch (NumberFormatException e) {  // thrown thousands of times
+        skipped++;                        // each throw walks the whole stack
+    }
+}
+
+// ✅ Check first — orders of magnitude faster
+for (String raw : millionInputs) {
+    if (NUMERIC.matcher(raw).matches()) values.add(Integer.parseInt(raw));
+    else skipped++;
+}
+```
+
+```java
+// A "stackless" exception — the trick frameworks use for control-flow signals
+public class NotFoundException extends RuntimeException {
+    public NotFoundException(String msg) {
+        super(msg, null, /*enableSuppression*/ false, /*writableStackTrace*/ false);
+    }                                    //                    ↑ skips fillInStackTrace()
+}
+```
+
+> [!IMPORTANT]
+> **The four-argument `Throwable` constructor is a genuinely advanced talking point.** Passing `writableStackTrace = false` skips stack capture, making the exception dramatically cheaper. Spring Security, Netty and Hibernate all use this for high-frequency signalling exceptions. The trade-off is real: you lose the trace, so use it only for exceptions whose *type and message* fully explain the situation.
+
+> [!NOTE]
+> **Catching an exception is cheap; creating and throwing one is not.** A `try` block that never throws costs essentially nothing at runtime — modern JVMs use exception tables, not runtime bookkeeping. So "wrap it in try-catch for safety" carries no performance penalty; it is throwing in a loop that hurts.
+
+---
+
+### 2.9 Exceptions in Method Overriding, Constructors & Interfaces
+
+The rules here produce compile errors that confuse people, and they are a reliable interview question.
+
+#### The Overriding Rule
+
+```
+An overriding method may throw:
+  ✅ FEWER checked exceptions
+  ✅ NARROWER checked exceptions (subclasses of the parent's)
+  ✅ NO checked exceptions at all
+  ✅ ANY unchecked exception — always, no declaration needed
+
+It may NOT throw:
+  ❌ BROADER checked exceptions
+  ❌ NEW checked exceptions not covered by the parent's declaration
+```
+
+```java
+class Parent {
+    void process() throws IOException { }
+}
+
+class Child extends Parent {
+    // ✅ Same exception
+    void process() throws IOException { }
+}
+class Child2 extends Parent {
+    // ✅ Narrower — FileNotFoundException extends IOException
+    void process() throws FileNotFoundException { }
+}
+class Child3 extends Parent {
+    // ✅ None at all
+    void process() { }
+}
+class Child4 extends Parent {
+    // ✅ Unchecked is always allowed
+    void process() throws IllegalStateException { }
+}
+class Child5 extends Parent {
+    // ❌ COMPILE ERROR — Exception is BROADER than IOException
+    void process() throws Exception { }
+}
+class Child6 extends Parent {
+    // ❌ COMPILE ERROR — SQLException is unrelated to IOException
+    void process() throws SQLException { }
+}
+```
+
+> [!IMPORTANT]
+> **Why does this rule exist? Polymorphism.** Code written against `Parent` catches `IOException` and is complete:
+> ```java
+> Parent p = getImplementation();     // could be any subclass
+> try { p.process(); } catch (IOException e) { /* handled */ }
+> ```
+> If `Child5` could throw `Exception`, that caller would be broken by a subclass it has never heard of — **the checked-exception contract would no longer be checkable**. The rule is Liskov substitution applied to exceptions: a subclass must be usable wherever the parent is.
+
+#### Constructors Are Different
+
+```java
+class Parent {
+    Parent() throws IOException { }
+}
+
+class Child extends Parent {
+    // ❌ COMPILE ERROR: unreported exception IOException
+    Child() { }
+
+    // ✅ A constructor MUST declare the parent constructor's checked exceptions
+    Child() throws IOException { super(); }
+
+    // ✅ ...or a broader one — constructors are NOT overridden, so no narrowing rule
+    Child(int x) throws Exception { super(); }
+}
+```
+
+> [!NOTE]
+> **Constructors are not inherited and not overridden**, so the narrowing rule does not apply to them. What *does* apply is that the implicit `super()` call can throw, and you must account for it — either by declaring it or by catching it (which you cannot do around `super()`, since `super()` must be the first statement; the workaround is a static factory method).
+
+#### Interfaces and Multiple Inheritance of Exceptions
+
+```java
+interface Reader  { void read() throws IOException; }
+interface Scanner { void read() throws SQLException; }
+
+class Both implements Reader, Scanner {
+    // ✅ Can throw only the INTERSECTION — which here is empty
+    public void read() { }
+
+    // ❌ COMPILE ERROR — IOException is not allowed by Scanner
+    // public void read() throws IOException { }
+}
+```
+
+> [!TIP]
+> **The intersection rule** is the logical extension of the overriding rule: the implementation must be substitutable for *every* interface it implements, so it may only throw exceptions permitted by all of them. When the declared sets do not overlap, the method can throw no checked exceptions at all. This is a genuinely advanced question — knowing it marks you out.
+
+#### `finally`, `return` and Lost Exceptions
+
+```java
+public static int trap() {
+    try {
+        throw new RuntimeException("original");
+    } finally {
+        return 42;              // ❌ swallows the exception COMPLETELY
+    }
+}
+System.out.println(trap());     // prints 42 — the exception vanished without a trace
+```
+
+> [!CAUTION]
+> **A `return` (or `break`, or `continue`) inside `finally` discards any in-flight exception**, with no log, no warning and no trace. It is the most destructive single line in Java exception handling. Static analysis tools (SonarQube rule `S1143`, SpotBugs) flag it, and most teams fail the build on it.
+
+---
+
 ## 3. Custom Exceptions & Best Practices
 
 ### 3.1 When to Create Custom Exceptions
@@ -859,6 +1164,334 @@ catch (SQLException e) {
 
 ---
 
+### 3.6 Exception Handling in a Spring Boot REST API
+
+This is the section interviewers dig into hardest, because it is where theory meets your actual day job. Every point below maps to code you have written.
+
+#### The Problem: Exceptions Must Become HTTP Responses
+
+```
+Repository throws          Service translates        Controller advice maps
+EmptyResultDataAccess  →   PatientNotFound       →   HTTP 404 + JSON body
+                           Exception
+```
+
+Without a central handler, a leaked exception produces Spring's default error page — a stack trace exposed to the client, a `500` for what should be a `404`, and no consistent error shape for the front-end to parse.
+
+#### Step 1 — A Consistent Error Response Body
+
+```java
+public class ErrorResponse {
+    private final String  timestamp;
+    private final int     status;
+    private final String  error;
+    private final String  message;
+    private final String  path;
+    private final String  traceId;          // correlate with your logs
+    private Map<String, String> fieldErrors; // populated for validation failures
+
+    // constructor, getters …
+}
+```
+
+```json
+{
+  "timestamp": "2026-08-20T10:15:30Z",
+  "status": 404,
+  "error": "Not Found",
+  "message": "Patient with ID P-1024 not found",
+  "path": "/api/v1/patients/P-1024",
+  "traceId": "a3f9c1e2"
+}
+```
+
+#### Step 2 — The Global Handler
+
+```java
+@RestControllerAdvice                       // = @ControllerAdvice + @ResponseBody
+public class GlobalExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    @ExceptionHandler(PatientNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleNotFound(
+            PatientNotFoundException ex, HttpServletRequest req) {
+        log.warn("Not found: {}", ex.getMessage());          // WARN — expected condition
+        return build(HttpStatus.NOT_FOUND, ex.getMessage(), req);
+    }
+
+    @ExceptionHandler(DuplicateAdmissionException.class)
+    public ResponseEntity<ErrorResponse> handleDuplicate(
+            DuplicateAdmissionException ex, HttpServletRequest req) {
+        return build(HttpStatus.CONFLICT, ex.getMessage(), req);   // 409
+    }
+
+    // Bean Validation failures from @Valid @RequestBody
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ErrorResponse> handleValidation(
+            MethodArgumentNotValidException ex, HttpServletRequest req) {
+        Map<String, String> fields = ex.getBindingResult().getFieldErrors().stream()
+            .collect(Collectors.toMap(FieldError::getField,
+                                      FieldError::getDefaultMessage,
+                                      (a, b) -> a));
+        ErrorResponse body = base(HttpStatus.BAD_REQUEST, "Validation failed", req);
+        body.setFieldErrors(fields);
+        return ResponseEntity.badRequest().body(body);
+    }
+
+    // The safety net — MUST be last and MUST be the broadest
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorResponse> handleUnexpected(
+            Exception ex, HttpServletRequest req) {
+        log.error("Unhandled exception on {}", req.getRequestURI(), ex);  // ERROR + full trace
+        return build(HttpStatus.INTERNAL_SERVER_ERROR,
+                     "An unexpected error occurred", req);   // ⚠️ generic message to the client
+    }
+}
+```
+
+> [!CAUTION]
+> **Never return `ex.getMessage()` for an unexpected exception.** The message may contain SQL fragments, table names, file paths or internal IDs — a genuine information-disclosure vulnerability. Log the detail server-side, return a generic message plus a `traceId` the client can quote to support. This is a security point that impresses interviewers because most candidates only think about the happy path.
+
+#### Step 3 — Which HTTP Status for Which Exception
+
+| Exception | Status | Meaning |
+|-----------|--------|---------|
+| `PatientNotFoundException` | **404** Not Found | The resource does not exist |
+| `MethodArgumentNotValidException`, `ConstraintViolationException` | **400** Bad Request | The request body/params are malformed |
+| `HttpMessageNotReadableException` | **400** | Unparseable JSON |
+| Authentication failure | **401** Unauthorized | Not logged in |
+| `AccessDeniedException` | **403** Forbidden | Logged in, but not permitted |
+| `HttpRequestMethodNotSupportedException` | **405** Method Not Allowed | Wrong HTTP verb |
+| `DuplicateAdmissionException`, `OptimisticLockException` | **409** Conflict | State conflict |
+| Business rule violated | **422** Unprocessable Entity | Syntactically valid, semantically rejected |
+| Anything unexpected | **500** Internal Server Error | Our fault, not the client's |
+
+> [!IMPORTANT]
+> **The 400-vs-500 distinction is the one to get right**: `4xx` means *the client can fix this by changing the request*; `5xx` means *the client can retry unchanged and we need to fix something*. A `NullPointerException` caused by a missing required field is still a **400** once you validate properly — returning 500 for bad input is the most common REST error-handling mistake.
+
+#### Step 4 — `@Transactional` Rollback Rules
+
+```java
+@Transactional                                    // ⚠️ default: rolls back on UNCHECKED only
+public void admit(AdmissionRequest req) throws AuditException {
+    admissionRepo.save(toEntity(req));
+    auditService.record(req);                     // throws AuditException (CHECKED)
+}   // ❗ The admission IS COMMITTED — a checked exception does NOT trigger rollback by default
+```
+
+```java
+@Transactional(rollbackFor = Exception.class)     // ✅ roll back on EVERYTHING
+public void admit(AdmissionRequest req) throws AuditException { … }
+```
+
+> [!IMPORTANT]
+> **Spring's default is to roll back on `RuntimeException` and `Error`, but to COMMIT on checked exceptions.** This surprises nearly everyone, and it is the reason `rollbackFor = Exception.class` appears throughout production codebases. The historical rationale is that a checked exception is a "recoverable business outcome" the caller is expected to handle — but that assumption rarely matches reality.
+
+| Annotation | Rolls back on |
+|-----------|--------------|
+| `@Transactional` | `RuntimeException`, `Error` |
+| `@Transactional(rollbackFor = Exception.class)` | Everything |
+| `@Transactional(noRollbackFor = ValidationException.class)` | Everything unchecked *except* that one |
+| `@Transactional(propagation = REQUIRES_NEW)` | Independent transaction — commits/rolls back on its own |
+
+> [!TIP]
+> **From Your Project**: This is exactly why your Healthcare audit logging runs under `REQUIRES_NEW`. The audit entry must survive even when the main business transaction rolls back — otherwise the very failures you most want a record of are the ones that erase their own audit trail. Being able to explain *why* `REQUIRES_NEW` was chosen, rather than just that it was used, is what separates a good project answer from a recited one.
+
+> [!CAUTION]
+> **Catching an exception inside a `@Transactional` method does not undo a rollback.** Once Spring's proxy has marked the transaction rollback-only, a later commit throws `UnexpectedRollbackException`. If you intend to recover, the failing work must run in its own transaction (`REQUIRES_NEW`) — swallowing the exception in the same transaction leaves it poisoned.
+
+#### Step 5 — Where to Catch, Where to Let It Fly
+
+```
+┌──────────────┐  Catch NOTHING. Let @RestControllerAdvice handle it.
+│  Controller  │  Its job is HTTP mapping, not error recovery.
+└──────┬───────┘
+       │
+┌──────▼───────┐  Catch to TRANSLATE: turn a persistence/integration exception into
+│   Service    │  a meaningful domain exception. Add business context. Then rethrow.
+└──────┬───────┘
+       │
+┌──────▼───────┐  Catch almost nothing. Let technical exceptions propagate —
+│  Repository  │  Spring already translates them into DataAccessException.
+└──────────────┘
+```
+
+```java
+// ✅ Service layer: translate, enrich, rethrow — never swallow
+@Service
+public class PatientService {
+    public Patient findById(String id) {
+        return repository.findById(id)
+            .orElseThrow(() -> new PatientNotFoundException(
+                "Patient with ID " + id + " not found"));   // domain exception, good message
+    }
+
+    public void syncWithDocuSign(String envelopeId) {
+        try {
+            docuSignClient.fetch(envelopeId);
+        } catch (RestClientException e) {
+            // translate a technical exception into a domain one, PRESERVING the cause
+            throw new SignatureSyncException(
+                "Failed to sync envelope " + envelopeId, e);   // ⭐ pass e as cause
+        }
+    }
+}
+```
+
+> [!TIP]
+> **From Your Project**: Your `HealthcareException` base class with `PatientNotFoundException` and `DuplicateAdmissionException` beneath it is the textbook structure, and the reason it works is that `@ExceptionHandler(HealthcareException.class)` can act as a catch-all for the whole family while more specific handlers override it for individual types. Spring picks the **most specific** matching handler, exactly like a `catch` chain — that ordering behaviour is worth stating explicitly if you are asked how the advice resolves.
+
+---
+
+### 3.7 Exception Handling Patterns for Unreliable Systems
+
+Any time your code calls something that can fail independently — a database, a payment gateway, a signature service — plain try-catch is not enough. These patterns come up whenever an interviewer asks about **integration** or **microservices**, and you have lived all of them.
+
+#### Pattern 1 — Retry with Exponential Backoff
+
+Transient failures (a dropped connection, a brief timeout, a `503`) succeed on a second attempt. Permanent failures (a `400`, a validation error) never will.
+
+```java
+public <T> T withRetry(Supplier<T> action, int maxAttempts) {
+    RuntimeException last = null;
+    for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+        try {
+            return action.get();
+        } catch (TransientException e) {         // ⭐ retry ONLY transient failures
+            last = e;
+            long delay = (long) (Math.pow(2, attempt) * 100);   // 200ms, 400ms, 800ms…
+            long jitter = ThreadLocalRandom.current().nextLong(50);
+            log.warn("Attempt {}/{} failed, retrying in {}ms", attempt, maxAttempts, delay);
+            try {
+                Thread.sleep(delay + jitter);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();   // ⚠️ ALWAYS restore the flag
+                throw new IllegalStateException("Retry interrupted", ie);
+            }
+        } catch (PermanentException e) {
+            throw e;                              // ⭐ fail fast — retrying cannot help
+        }
+    }
+    throw new RetryExhaustedException("Failed after " + maxAttempts + " attempts", last);
+}
+```
+
+| Element | Why It Matters |
+|---------|---------------|
+| **Classify first** | Retrying a `400 Bad Request` wastes time and hides the real bug |
+| **Exponential backoff** | A fixed 100ms retry hammers a struggling service and keeps it down |
+| **Jitter** | Without it, every client retries at the same instant — a *thundering herd* |
+| **A cap** | Unbounded retries turn a brief outage into a permanent thread leak |
+| **Preserve the last cause** | Otherwise the final error says nothing about what actually failed |
+
+> [!CAUTION]
+> **`catch (InterruptedException)` must restore the interrupt flag.** Catching it clears the thread's interrupted status; if you then swallow it, the code above you can never learn that a shutdown was requested. `Thread.currentThread().interrupt()` before rethrowing is mandatory. You will meet this rule again on Day 6 — it is the single most-broken convention in Java concurrency.
+
+> [!TIP]
+> **From Your Project**: This is exactly your DocuSign integration. Envelope-status calls fail intermittently under load, so a `4xx` short-circuits immediately while a `5xx` or timeout retries with backoff. In Spring you get this declaratively with `@Retryable(include = TransientException.class, backoff = @Backoff(delay = 200, multiplier = 2))` plus a `@Recover` method — worth naming, because it shows you know the framework support as well as the mechanics.
+
+#### Pattern 2 — Idempotency
+
+A retry is only safe if repeating the call is harmless.
+
+```java
+// ❌ NOT idempotent — a retry creates a second admission
+public void admit(AdmissionRequest req) {
+    admissionRepo.save(new Admission(req));
+}
+
+// ✅ Idempotent — keyed on a client-supplied token
+public Admission admit(AdmissionRequest req, String idempotencyKey) {
+    return admissionRepo.findByIdempotencyKey(idempotencyKey)
+        .orElseGet(() -> admissionRepo.save(new Admission(req, idempotencyKey)));
+}
+```
+
+> [!IMPORTANT]
+> **Retry and idempotency are a package deal.** If an interviewer asks "how do you handle a failed payment/booking/submission call?", the complete answer is: *retry transient failures with backoff, and make the operation idempotent so a retry after an ambiguous timeout cannot double-charge.* The ambiguous case — the request succeeded but the response was lost — is exactly why idempotency keys exist.
+
+#### Pattern 3 — Circuit Breaker
+
+Retrying against a service that is fully down just burns your own threads. A circuit breaker stops calling it for a while.
+
+```
+        failures < threshold
+   ┌──────────────────────────┐
+   │                          │
+   ▼                          │
+┌────────┐  failures ≥ N  ┌───┴────┐  timeout elapsed  ┌───────────┐
+│ CLOSED │───────────────►│  OPEN  │──────────────────►│ HALF-OPEN │
+│ calls  │                │ fail   │                   │ let ONE   │
+│ pass   │◄───────────────│ fast,  │                   │ call test │
+│through │  test call OK  │ no call│◄──────────────────│ the water │
+└────────┘                └────────┘   test call fails └───────────┘
+```
+
+| State | Behaviour |
+|-------|-----------|
+| **CLOSED** | Normal — calls pass through, failures are counted |
+| **OPEN** | Every call fails immediately without touching the remote service |
+| **HALF-OPEN** | One probe call is allowed; success closes the circuit, failure reopens it |
+
+Resilience4j gives you this as `@CircuitBreaker(name = "docusign", fallbackMethod = "queueForLater")`. The key insight to state: **failing fast protects the caller**, preventing thread-pool exhaustion from cascading an downstream outage into your own.
+
+#### Pattern 4 — `Optional` vs Exception
+
+```java
+// ❌ Exception for an ordinary, expected outcome
+public Patient find(String id) {
+    Patient p = repo.get(id);
+    if (p == null) throw new PatientNotFoundException(id);   // callers must try-catch
+    return p;
+}
+
+// ✅ Optional when "absent" is a normal result the caller decides about
+public Optional<Patient> find(String id) {
+    return Optional.ofNullable(repo.get(id));
+}
+
+// The caller chooses the policy
+service.find(id).orElseThrow(() -> new PatientNotFoundException(id));   // API layer
+service.find(id).orElse(Patient.ANONYMOUS);                            // batch job
+```
+
+| Situation | Use |
+|-----------|-----|
+| Absence is normal and the caller will handle it | `Optional` |
+| Absence violates a precondition and must abort | Exception |
+| Both callers exist | Return `Optional`; let each caller decide |
+
+> [!NOTE]
+> **Spring Data JPA takes exactly this position**: `findById` returns `Optional<T>`, because "no such row" is an ordinary outcome, while `getReferenceById` throws, because you have asserted the row exists. Citing that is a neat way to answer "when would you use `Optional`?" with evidence rather than opinion.
+
+#### Pattern 5 — Fail Fast vs Fail Safe
+
+| | Fail Fast | Fail Safe |
+|---|---|---|
+| **On error** | Stop immediately, propagate | Log, use a fallback, keep going |
+| **Right for** | Invalid input, missing config, corrupt state | Optional enrichment, analytics, caching |
+| **Risk if wrong** | An outage from a non-critical dependency | Silent data corruption |
+
+```java
+// Fail fast — a missing database URL must kill startup, not surface as a 500 per request
+String url = Objects.requireNonNull(env.get("DB_URL"), "DB_URL is not configured");
+
+// Fail safe — an unavailable photo service must not block the patient record
+String photo;
+try {
+    photo = photoClient.fetch(patientId);
+} catch (Exception e) {
+    log.warn("Photo service unavailable for {}, using placeholder", patientId, e);
+    photo = DEFAULT_AVATAR;              // degrade gracefully
+}
+```
+
+> [!IMPORTANT]
+> **Choosing between them is a design decision, not a coding habit**, and that is the answer interviewers want. The question to ask is: *"if this fails, is the result still correct?"* If yes, degrade. If no, fail loudly — a wrong answer delivered confidently is worse than an error.
+
+---
+
 ## 4. Object Class — The Root of Everything
 
 **Every class in Java** implicitly extends `java.lang.Object`. This means every object has access to Object's 11 methods.
@@ -890,7 +1523,7 @@ class Patient extends Object { }
 **Default**: Returns `ClassName@hexHashCode` — useless for debugging.
 
 ```java
-Patient p = new Patient("Angooj", 28);
+Patient p = new Patient("Amit", 28);
 System.out.println(p);          // Default: Patient@1b6d3586 ← meaningless!
 ```
 
@@ -901,7 +1534,7 @@ public String toString() {
     return "Patient{name='" + name + "', age=" + age + ", id='" + patientId + "'}";
 }
 
-System.out.println(p);          // Patient{name='Angooj', age=28, id='P001'}
+System.out.println(p);          // Patient{name='Amit', age=28, id='P001'}
 ```
 
 > [!TIP]
@@ -914,7 +1547,7 @@ System.out.println(p);          // Patient{name='Angooj', age=28, id='P001'}
 >     private String name;
 >     private int age;
 > }
-> // Auto-generates: Patient(name=Angooj, age=28)
+> // Auto-generates: Patient(name=Amit, age=28)
 > ```
 
 ### 4.3 equals() — Deep Dive
@@ -922,8 +1555,8 @@ System.out.println(p);          // Patient{name='Angooj', age=28, id='P001'}
 **Default behavior**: Same as `==` — compares **references** (memory addresses).
 
 ```java
-Patient p1 = new Patient("P001", "Angooj");
-Patient p2 = new Patient("P001", "Angooj");
+Patient p1 = new Patient("P001", "Amit");
+Patient p2 = new Patient("P001", "Amit");
 
 p1.equals(p2);     // false! ← Default equals() checks if p1 and p2 are the SAME object
 p1 == p2;           // false  ← Same thing
@@ -997,8 +1630,8 @@ vip.equals(p);    // false — p NOT instanceof VIPPatient
 
 ```java
 // Default hashCode() — based on memory address (different for every object)
-Patient p1 = new Patient("P001", "Angooj");
-Patient p2 = new Patient("P001", "Angooj");
+Patient p1 = new Patient("P001", "Amit");
+Patient p2 = new Patient("P001", "Amit");
 p1.hashCode();    // e.g., 123456
 p2.hashCode();    // e.g., 789012 ← Different! (different objects in memory)
 ```
@@ -1055,8 +1688,8 @@ When searching for K2:
 
 ```java
 // Override only equals(), NOT hashCode()
-Patient p1 = new Patient("P001", "Angooj");
-Patient p2 = new Patient("P001", "Angooj");  // Same data
+Patient p1 = new Patient("P001", "Amit");
+Patient p2 = new Patient("P001", "Amit");  // Same data
 
 p1.equals(p2);    // true ✅
 
@@ -1092,7 +1725,7 @@ Original Patient          Cloned Patient
 │ address: ───│──┐   │    │ address: ───│──┐   │
 └─────────────┘  │   │    └─────────────┘  │   │
                  │   │                      │   │
-                 │   └──────►"Angooj"◄──────┘   │
+                 │   └──────►"Amit"◄──────┘   │
                  │                              │
                  └──────────►Address◄───────────┘
                           (SAME object!)
@@ -1100,7 +1733,7 @@ Original Patient          Cloned Patient
 DEEP COPY:
 Original Patient          Cloned Patient
 ┌─────────────┐           ┌─────────────┐
-│ name: ──────│──► "Angooj"  │ name: ──────│──► "Angooj" (new)
+│ name: ──────│──► "Amit"  │ name: ──────│──► "Amit" (new)
 │ age: 28     │           │ age: 28     │
 │ address: ───│──► Addr1  │ address: ───│──► Addr2 (new copy!)
 └─────────────┘           └─────────────┘
@@ -1149,7 +1782,7 @@ public class Patient implements Cloneable {
 > }
 > 
 > // Usage
-> Patient original = new Patient("Angooj", 28);
+> Patient original = new Patient("Amit", 28);
 > Patient copy = new Patient(original);   // Clean, no Cloneable needed
 > ```
 
@@ -1200,6 +1833,155 @@ synchronized (lock) {
 ```
 
 These are covered in detail on Day 6 (Multithreading).
+
+---
+
+### 4.8 The `java.util.Objects` Utility Class
+
+Java 7 added `java.util.Objects` precisely to remove the null-check boilerplate that surrounds every `equals()`, `hashCode()` and `toString()` you write. Interviewers notice when you use it.
+
+| Method | What It Does | Replaces |
+|--------|-------------|----------|
+| `Objects.equals(a, b)` | Null-safe equality — `true` if both null | `a == null ? b == null : a.equals(b)` |
+| `Objects.hash(a, b, c…)` | Combined hash of several fields | Manual `31 * result + …` loop |
+| `Objects.hashCode(o)` | `0` if null, else `o.hashCode()` | A null guard |
+| `Objects.toString(o)` | `"null"` if null, else `o.toString()` | A null guard |
+| `Objects.toString(o, "N/A")` | Custom default for null | Ternary |
+| `Objects.isNull(o)` / `nonNull(o)` | Predicate forms, for streams | `o == null` |
+| `Objects.requireNonNull(o)` | Throws `NullPointerException` **immediately** | Manual check + throw |
+| `Objects.requireNonNull(o, "msg")` | Same, with a useful message | — |
+| `Objects.requireNonNullElse(o, def)` | Java 9 — returns `def` if null | Ternary |
+| `Objects.requireNonNullElseGet(o, sup)` | Java 9 — lazy default | Ternary with a supplier |
+| `Objects.compare(a, b, cmp)` | Null-aware comparison | Manual branching |
+
+#### Before and After
+
+```java
+// ❌ Hand-written equals/hashCode — verbose and easy to get wrong
+@Override
+public boolean equals(Object o) {
+    if (this == o) return true;
+    if (o == null || getClass() != o.getClass()) return false;
+    Patient p = (Patient) o;
+    if (id == null ? p.id != null : !id.equals(p.id)) return false;
+    if (name == null ? p.name != null : !name.equals(p.name)) return false;
+    return age == p.age;
+}
+@Override
+public int hashCode() {
+    int result = id != null ? id.hashCode() : 0;
+    result = 31 * result + (name != null ? name.hashCode() : 0);
+    result = 31 * result + age;
+    return result;
+}
+
+// ✅ With Objects — same semantics, a fraction of the surface area
+@Override
+public boolean equals(Object o) {
+    if (this == o) return true;
+    if (o == null || getClass() != o.getClass()) return false;
+    Patient p = (Patient) o;
+    return age == p.age                          // primitive → ==
+        && Objects.equals(id, p.id)              // object → null-safe equals
+        && Objects.equals(name, p.name);
+}
+@Override
+public int hashCode() {
+    return Objects.hash(id, name, age);
+}
+```
+
+> [!CAUTION]
+> **`Objects.hash(...)` boxes every argument and allocates a varargs array.** For an object in a genuinely hot path — a HashMap key hashed millions of times — the hand-rolled `31 * result + field` version avoids that allocation. For everything else, prefer readability. The single-argument case is the one to actually avoid: use `Objects.hashCode(x)`, not `Objects.hash(x)`, because the latter builds an array just to hash one value (and produces a different number).
+
+#### Fail Fast with `requireNonNull`
+
+```java
+public class AdmissionService {
+    private final PatientRepository repository;
+    private final AuditLogger auditLogger;
+
+    public AdmissionService(PatientRepository repository, AuditLogger auditLogger) {
+        // ⭐ Fail at CONSTRUCTION, with a clear message — not at some later NPE
+        this.repository  = Objects.requireNonNull(repository, "repository must not be null");
+        this.auditLogger = Objects.requireNonNull(auditLogger, "auditLogger must not be null");
+    }
+}
+```
+
+> [!IMPORTANT]
+> **This is the fail-fast principle**, and it is the practical answer to "how do you avoid `NullPointerException`?" A bare NPE thrown deep inside a method three calls later tells you *what* broke but not *why*; `requireNonNull` at the boundary tells you exactly which dependency was missing, at the moment it was supplied. Java 14's **Helpful NullPointerExceptions** (`-XX:+ShowCodeDetailsInExceptionMessages`, on by default from Java 15) improve the diagnostics — messages like `Cannot invoke "Patient.getName()" because "patient" is null` — but they are a debugging aid, not a substitute for validating inputs.
+
+#### `Objects.equals` and the Autoboxing Trap
+
+```java
+Integer a = 1000, b = 1000;
+a == b                   // false ❌ (outside the Integer cache)
+a.equals(b)              // true  ✅ but NPE if a is null
+Objects.equals(a, b)     // true  ✅ and null-safe — the right default
+```
+
+---
+
+### 4.9 Records — `equals`, `hashCode` and `toString` for Free (Java 16+)
+
+Everything in §4.2–4.5 is boilerplate that a **record** generates for you. Even if your project is on Java 8, knowing this shows you are current.
+
+```java
+// The entire class:
+public record PatientDto(String id, String name, int age) { }
+```
+
+The compiler generates:
+
+| Generated | Behaviour |
+|-----------|-----------|
+| `private final` field per component | Immutable — no setters, ever |
+| A canonical constructor | Parameters in declaration order |
+| Accessors named `id()`, `name()`, `age()` | **Not** `getId()` — no JavaBean prefix |
+| `equals()` | Component-by-component, honouring the full contract |
+| `hashCode()` | Derived from all components, consistent with `equals()` |
+| `toString()` | `PatientDto[id=P-1, name=Amit, age=28]` |
+
+```java
+PatientDto a = new PatientDto("P-1", "Amit", 28);
+PatientDto b = new PatientDto("P-1", "Amit", 28);
+
+a.equals(b);                       // true  — generated, correct
+a.hashCode() == b.hashCode();      // true  — contract upheld automatically
+System.out.println(a);             // PatientDto[id=P-1, name=Amit, age=28]
+Set.of(a).contains(b);             // true  — works correctly in hash collections
+```
+
+#### Compact Constructors — Validation Without Boilerplate
+
+```java
+public record PatientDto(String id, String name, int age) {
+    public PatientDto {                                  // note: NO parameter list
+        Objects.requireNonNull(id, "id must not be null");
+        if (age < 0) throw new IllegalArgumentException("age must not be negative");
+        name = name == null ? "UNKNOWN" : name.trim();   // may normalise before assignment
+    }                                                    // fields assigned implicitly after
+}
+```
+
+| Restriction | Detail |
+|-------------|--------|
+| Implicitly `final` | A record cannot be extended |
+| Always extends `Record` | So it cannot extend any other class |
+| **May** implement interfaces | Yes, freely |
+| No additional instance fields | All state lives in the components |
+| May add static fields/methods | Yes — factory methods are common |
+| May override generated members | Yes, but rarely wise |
+
+> [!CAUTION]
+> **Records are shallowly immutable.** A `record Team(String name, List<String> members)` still exposes the *same* mutable list to every caller — `team.members().add("x")` works. True immutability needs a defensive copy in the compact constructor plus one in the accessor, exactly as discussed for `clone()` in §4.6. Interviewers who ask "are records immutable?" are usually fishing for this nuance.
+
+> [!TIP]
+> **From Your Project**: Records are the natural fit for your Healthcare **DTOs** — they are read-only data carriers whose identity is their contents, which is precisely what a record models. Entities are the opposite case: JPA requires a no-arg constructor and mutable fields, and entity equality should be based on the business key, not on every field, so entities should stay as ordinary classes. "Records for DTOs, classes for entities" is a crisp, defensible answer.
+
+> [!NOTE]
+> **If you are on Java 8**, Lombok's `@Value` (immutable) and `@Data` (mutable) generate the same members at compile time. Be ready for the follow-up: Lombok's `@Data` generates `equals`/`hashCode` over **all** fields, which on a JPA entity with a bidirectional relationship causes infinite recursion — the `StackOverflowError` from §1.6 again. The fix is `@EqualsAndHashCode(onlyExplicitlyIncluded = true)` on the business key.
 
 ---
 
@@ -1368,6 +2150,49 @@ public class Patient implements Cloneable {
 }
 // Even better: just use a copy constructor (no Cloneable needed)
 ```
+
+---
+
+### Mistake 9: Swallowing `InterruptedException` Without Restoring the Flag
+
+```java
+// ❌ Destroys the shutdown signal — the thread can never learn it was interrupted
+try {
+    Thread.sleep(1000);
+} catch (InterruptedException e) {
+    log.warn("interrupted");          // flag was CLEARED by the catch, and never restored
+}
+
+// ✅ Restore the flag so callers up the stack can react
+try {
+    Thread.sleep(1000);
+} catch (InterruptedException e) {
+    Thread.currentThread().interrupt();      // ⭐ mandatory
+    throw new IllegalStateException("Interrupted while waiting", e);
+}
+```
+Catching `InterruptedException` **clears** the thread's interrupted status. If you swallow it, a graceful shutdown silently turns into a hang — `ExecutorService.shutdownNow()` interrupts its workers, and a worker that ignored the interrupt keeps running forever. Either restore the flag or propagate the exception; never just log it.
+
+---
+
+### Mistake 10: `printStackTrace()` Instead of a Logger
+
+```java
+// ❌ Writes to System.err — invisible to your log file, log level, and alerting
+try {
+    service.discharge(id);
+} catch (ServiceException e) {
+    e.printStackTrace();
+}
+
+// ✅ Goes through the logging framework with full context
+try {
+    service.discharge(id);
+} catch (ServiceException e) {
+    log.error("Failed to discharge patient {}", id, e);   // exception LAST, no {} for it
+}
+```
+`printStackTrace()` bypasses SLF4J/Logback entirely: no timestamp format, no correlation ID, no log level filtering, no appender routing to your ELK stack. In a container it lands in raw stderr with nothing to tie it to the request that caused it. The SLF4J idiom is to pass the throwable as the **final argument with no matching placeholder** — the framework detects it and prints the full trace, including every `Caused by`.
 
 ---
 
@@ -2200,6 +3025,16 @@ catch (Exception e) {
 > - [ ] Know shallow vs deep copy and why `clone()` is discouraged
 > - [ ] Can explain `finalize()` deprecation and its replacement
 > - [ ] Can predict output for all 10 tricky questions
+> - [ ] Can diagnose `StackOverflowError` from a bidirectional JPA relationship
+> - [ ] Know what each `OutOfMemoryError` suffix means
+> - [ ] Can distinguish `ClassNotFoundException` from `NoClassDefFoundError`
+> - [ ] Can read a stack trace: last `Caused by`, then its top frame
+> - [ ] Know why exceptions are expensive (`fillInStackTrace`) and how to make them cheap
+> - [ ] Know the overriding rule: narrower or fewer checked exceptions only
+> - [ ] Can design a `@RestControllerAdvice` and map exceptions to HTTP status codes
+> - [ ] Know that `@Transactional` does NOT roll back on checked exceptions by default
+> - [ ] Can explain retry + backoff + jitter, idempotency, and circuit breaker
+> - [ ] Know `Objects.requireNonNull` / `Objects.hash` and what records generate
 
 ---
 

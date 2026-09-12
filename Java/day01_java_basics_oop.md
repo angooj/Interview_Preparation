@@ -1,4 +1,4 @@
-# 📘 Day 1 — Java Basics + OOP Fundamentals (Improved Edition)
+# 📘 Day 1 — Java Basics + OOP Fundamentals
 
 **Date**: Aug 18, 2026 | **Duration**: ~5 hours
 **Goal**: Master Java basics and all 4 OOP pillars with real-world examples
@@ -8,11 +8,13 @@
 ## 📑 Table of Contents
 
 1. [JDK vs JRE vs JVM — The Big Picture](#1-jdk-vs-jre-vs-jvm--the-big-picture)
+   - 1.5 [JVM Architecture Deep Dive](#15-jvm-architecture-deep-dive)
 2. [Data Types & Variables](#2-data-types--variables)
 3. [Operators](#3-operators)
 4. [Control Flow](#4-control-flow)
 5. [Arrays](#5-arrays)
 6. [Packages & Imports](#6-packages--imports)
+   - 6.5 [The `main()` Method & Program Entry Point](#65-the-main-method--program-entry-point)
 7. [OOP — Introduction & Key Concepts](#7-oop--introduction--key-concepts)
 8. [OOP Pillar 1 — Encapsulation](#8-oop-pillar-1--encapsulation)
 9. [OOP Pillar 2 — Inheritance](#9-oop-pillar-2--inheritance)
@@ -22,7 +24,10 @@
 13. [Relationships — IS-A vs HAS-A](#13-relationships--is-a-vs-has-a)
 14. [Keywords Deep Dive — this, super, static, final](#14-keywords-deep-dive--this-super-static-final)
 15. [Constructors](#15-constructors)
+    - 15.5 [Class Initialization & Object Creation Order](#155-class-initialization--object-creation-order)
 16. [Memory Model — Stack vs Heap](#16-memory-model--stack-vs-heap)
+    - 16.3 [Heap Structure & Garbage Collection Basics](#163-heap-structure--garbage-collection-basics)
+    - 16.5 [Common Mistakes & Anti-Patterns](#165-common-mistakes--anti-patterns)
 17. [Interview Questions & Answers (65+)](#17-interview-questions--answers)
 
 ---
@@ -101,6 +106,184 @@ Before diving into Java code, understand the platform. This is asked in almost e
 - **Java is both compiled AND interpreted**: Source → bytecode (compiled), bytecode → machine code (interpreted/JIT)
 - **JIT (Just-In-Time) Compiler**: Part of JVM that compiles frequently-used bytecode into native machine code at runtime for better performance. "Hot" methods get compiled to native code.
 - **Platform independence**: Bytecode is platform-independent, JVM is platform-dependent
+
+---
+
+## 1.5 JVM Architecture Deep Dive
+
+You now know *what* the JVM is. Interviewers at TCS, Infosys and Cognizant almost always follow up with **"explain the internal architecture of the JVM"**. Here is the complete picture.
+
+### The Three Subsystems
+
+```
+┌───────────────────────────────────────────────────────────────────────┐
+│                              JVM                                      │
+│                                                                       │
+│  ┌─────────────────────┐                                              │
+│  │ 1. CLASS LOADER     │   .class files ──► loaded, linked,           │
+│  │    SUBSYSTEM        │                    initialized                │
+│  └──────────┬──────────┘                                              │
+│             │                                                         │
+│             ▼                                                         │
+│  ┌────────────────────────────────────────────────────────────────┐   │
+│  │ 2. RUNTIME DATA AREAS                                          │   │
+│  │                                                                │   │
+│  │  ┌──────────────────────┐   ┌──────────────────────┐           │   │
+│  │  │  SHARED (all threads)│   │  PER-THREAD          │           │   │
+│  │  ├──────────────────────┤   ├──────────────────────┤           │   │
+│  │  │  Heap                │   │  JVM Stack           │           │   │
+│  │  │   (objects, arrays)  │   │   (method frames)    │           │   │
+│  │  │                      │   │                      │           │   │
+│  │  │  Method Area /       │   │  PC Register         │           │   │
+│  │  │  Metaspace           │   │   (next instruction) │           │   │
+│  │  │   (class metadata,   │   │                      │           │   │
+│  │  │    static vars,      │   │  Native Method Stack │           │   │
+│  │  │    constant pool)    │   │   (for JNI calls)    │           │   │
+│  │  └──────────────────────┘   └──────────────────────┘           │   │
+│  └────────────────────────────────────────────────────────────────┘   │
+│             │                                                         │
+│             ▼                                                         │
+│  ┌────────────────────────────────────────────────────────────────┐   │
+│  │ 3. EXECUTION ENGINE                                            │   │
+│  │    Interpreter  →  JIT Compiler (C1 + C2)  →  Garbage Collector│   │
+│  └────────────────────────────────────────────────────────────────┘   │
+│                              │                                        │
+│                              ▼                                        │
+│              Native Method Interface (JNI) → Native Libraries         │
+└───────────────────────────────────────────────────────────────────────┘
+```
+
+### 1.5.1 Class Loader Subsystem — Three Phases
+
+Every class goes through **Loading → Linking → Initialization** before you can use it.
+
+| Phase | Sub-step | What Happens |
+|-------|----------|--------------|
+| **1. Loading** | — | Reads the `.class` file, creates a `Class` object in the heap representing the type |
+| **2. Linking** | **Verification** | Bytecode verifier checks the file is valid and safe (no stack overflow tricks, valid access) |
+| | **Preparation** | Static variables get **default** values (`0`, `null`, `false`) — *not* your assigned values yet |
+| | **Resolution** | Symbolic references (e.g. `"java/lang/String"`) replaced with direct memory references |
+| **3. Initialization** | — | Static variables get their **actual** assigned values; static blocks run, top to bottom |
+
+> [!IMPORTANT]
+> **The Preparation vs Initialization distinction is a favourite advanced question.**
+> ```java
+> static int count = 5;
+> ```
+> During **Preparation**, `count` is `0`. During **Initialization**, `count` becomes `5`.
+> This is exactly why a static variable read from another class's static block can surprise you — see §15.5.
+
+### 1.5.2 The Three Class Loaders & Parent Delegation
+
+```
+                    ┌─────────────────────────────┐
+                    │  Bootstrap ClassLoader      │  ← written in C/C++, no Java object
+                    │  loads: java.lang.*,        │     (getClassLoader() returns null)
+                    │         java.util.*         │
+                    │  from: rt.jar / java.base   │
+                    └──────────────┬──────────────┘
+                                   │ parent
+                    ┌──────────────┴──────────────┐
+                    │  Platform (Extension)       │  ← Java 9+ renamed from "Extension"
+                    │  ClassLoader                │
+                    │  loads: javax.*, JDK modules│
+                    └──────────────┬──────────────┘
+                                   │ parent
+                    ┌──────────────┴──────────────┐
+                    │  Application (System)       │
+                    │  ClassLoader                │
+                    │  loads: YOUR classes from   │
+                    │         the classpath       │
+                    └─────────────────────────────┘
+```
+
+**Parent Delegation Model** — when a class must be loaded:
+
+```
+Application ClassLoader receives request for "java.lang.String"
+        │
+        ├─► asks Platform ClassLoader first ("have you got it?")
+        │        │
+        │        ├─► asks Bootstrap ClassLoader first
+        │        │        │
+        │        │        └─► ✅ FOUND in java.base → returns it
+        │        │
+        │        └─── (never searches itself — parent already succeeded)
+        │
+        └─── (never searches itself — parent already succeeded)
+```
+
+Only if **every** parent fails does the child try to load the class itself.
+
+> [!CAUTION]
+> **Why does parent delegation exist? (The security answer interviewers want.)**
+> Suppose you write your own `java.lang.String` class with a malicious `equals()`. Without delegation, your classpath version could be loaded and every String comparison in the JVM would be compromised. With delegation, the Bootstrap loader always wins for `java.*` packages, so the real `String` is always used. Delegation gives you **security** (core classes can't be spoofed) and **uniqueness** (a class is loaded once, by one loader).
+
+```java
+public class ClassLoaderDemo {
+    public static void main(String[] args) {
+        // Your own class → Application ClassLoader
+        System.out.println(ClassLoaderDemo.class.getClassLoader());
+        // Output: jdk.internal.loader.ClassLoaders$AppClassLoader@...
+
+        // Core class → Bootstrap (written in C++, so Java sees null)
+        System.out.println(String.class.getClassLoader());
+        // Output: null   ← NOT a bug! Bootstrap has no Java representation
+    }
+}
+```
+
+> [!NOTE]
+> **`String.class.getClassLoader()` returning `null` is a classic trick question.** It does not mean "no class loader" — it means the Bootstrap ClassLoader, which is native code and therefore has no Java object to return.
+
+### 1.5.3 Runtime Data Areas — Which Are Shared?
+
+| Area | Shared or Per-Thread? | Stores | Error on Exhaustion |
+|------|----------------------|--------|---------------------|
+| **Heap** | Shared | All objects and arrays | `OutOfMemoryError: Java heap space` |
+| **Method Area / Metaspace** | Shared | Class metadata, static variables, runtime constant pool | `OutOfMemoryError: Metaspace` |
+| **JVM Stack** | Per-thread | Method frames (local vars, operand stack, return address) | `StackOverflowError` |
+| **PC Register** | Per-thread | Address of the currently executing instruction | — |
+| **Native Method Stack** | Per-thread | State for native (JNI/C) method calls | `StackOverflowError` |
+
+> [!IMPORTANT]
+> **Java 8 removed PermGen and introduced Metaspace.** PermGen lived inside the heap with a fixed maximum size, so loading many classes (common in app servers that redeploy WARs) caused `OutOfMemoryError: PermGen space`. Metaspace lives in **native memory** and grows automatically, which largely eliminated that failure mode. If asked "what changed in Java 8 memory-wise?", this is the headline answer alongside default `-XX:MaxMetaspaceSize` being unlimited.
+
+### 1.5.4 Execution Engine — Interpreter vs JIT
+
+```
+Bytecode arrives
+      │
+      ▼
+┌─────────────────┐   method called 1st, 2nd, 3rd time...
+│  INTERPRETER    │   reads & executes bytecode line by line
+│  Fast startup   │   ❌ Slow if the same method runs 10,000 times
+│  Slow steady    │
+└────────┬────────┘
+         │  JVM counts invocations. Method crosses the
+         │  "hotness" threshold (~10,000 by default)
+         ▼
+┌─────────────────┐
+│  JIT COMPILER   │   compiles that method's bytecode → native machine code
+│  C1 (client):   │   fast compile, light optimisation
+│  C2 (server):   │   slow compile, aggressive optimisation
+│                 │   (inlining, loop unrolling, dead-code elimination,
+│                 │    escape analysis)
+└────────┬────────┘
+         ▼
+   Native code cached — subsequent calls skip the interpreter entirely
+```
+
+This is why the phrase **"Java is both compiled and interpreted"** is accurate:
+- `javac` **compiles** source → bytecode (ahead of time)
+- JVM **interprets** bytecode, then **JIT-compiles** the hot paths (at runtime)
+
+> [!TIP]
+> **From Your Project**: This explains a real effect you have seen. The first few requests to a freshly restarted Spring Boot Healthcare service are noticeably slower than the hundredth — the JVM is still interpreting and has not yet JIT-compiled the controller/service/repository call path. This "warm-up" is also why load-testing tools discard the first N requests, and why benchmarking a method by timing one call is meaningless.
+
+### 1.5.5 Interview Summary — JVM Architecture in 60 Seconds
+
+> "The JVM has three subsystems. The **class loader** loads, links and initializes classes, using parent delegation so core classes can never be spoofed. The **runtime data areas** split into shared regions — the heap for objects and Metaspace for class metadata and statics — and per-thread regions — the JVM stack of method frames, the PC register, and the native method stack. The **execution engine** starts by interpreting bytecode, then the JIT compiler compiles hot methods to native code, and the garbage collector reclaims unreachable heap objects."
 
 ---
 
@@ -643,7 +826,7 @@ System.out.println(a == b);               // false — different objects
 System.out.println(Arrays.equals(a, b));  // true — same content!
 
 // Converting to List (⚠️ returns fixed-size list!)
-String[] names = {"Angooj", "Rahul", "Priya"};
+String[] names = {"Amit", "Rahul", "Priya"};
 List<String> list = Arrays.asList(names);
 // list.add("New");   // ❌ UnsupportedOperationException — fixed size!
 list.set(0, "Updated");  // ✅ Modification is OK
@@ -709,6 +892,174 @@ double root = sqrt(25);            // Instead of Math.sqrt(25)
 
 ---
 
+## 6.5 The `main()` Method & Program Entry Point
+
+You have typed `public static void main(String[] args)` a thousand times. Interviewers love to ask *why every single word is there* — and most candidates can only explain two of them.
+
+### 6.5.1 Dissecting the Signature
+
+```java
+public static void main(String[] args) { }
+   │      │      │    │        │
+   │      │      │    │        └─ command-line arguments, passed by the JVM
+   │      │      │    └────────── the fixed name the JVM looks for
+   │      │      └─────────────── returns nothing to the JVM
+   │      └────────────────────── callable WITHOUT creating an object
+   └───────────────────────────── visible to the JVM, which is outside your class/package
+```
+
+| Keyword | Why It Must Be There |
+|---------|---------------------|
+| `public` | The JVM calls `main()` from outside your class and outside your package. Any weaker access modifier makes it invisible to the launcher. |
+| `static` | The JVM must call `main()` **before any object exists**. If it were an instance method, the JVM would face a chicken-and-egg problem: it would need an object to start the program, but it needs the program to create objects — and it would have to guess which constructor to use. |
+| `void` | The JVM has no caller to hand a return value to. Process exit status is communicated with `System.exit(int)` instead. |
+| `main` | Hard-coded in the JVM launcher specification. Rename it and you get `NoSuchMethodError: main`. |
+| `String[] args` | Command-line arguments arrive as text. The array is **never `null`** — it is empty (`length == 0`) when no arguments are passed. |
+
+> [!CAUTION]
+> **The classic trap**: if the signature is wrong, the code still **compiles fine** — it is just an ordinary method. The failure happens at runtime:
+> ```
+> Error: Main method not found in class Demo, please define the main method as:
+>    public static void main(String[] args)
+> ```
+> Compile-time success plus runtime failure is what makes this question a good filter.
+
+### 6.5.2 What You *Can* Legally Change
+
+```java
+// ✅ All of these are valid main methods:
+public static void main(String[] args)      { }   // standard
+static public void main(String[] args)      { }   // modifier order is free
+public static void main(String... args)     { }   // varargs is a String[] at bytecode level
+public static void main(String args[])      { }   // C-style array syntax (legal, discouraged)
+public static final void main(String[] a)   { }   // final is allowed
+public static synchronized void main(String[] a) { } // synchronized is allowed
+public static strictfp void main(String[] a){ }   // strictfp is allowed
+
+// ❌ These are NOT valid entry points:
+public void main(String[] args)      { }   // not static → JVM can't call it
+private static void main(String[] a) { }   // not public → JVM can't see it
+public static int main(String[] a)   { }   // wrong return type
+public static void main(int[] args)  { }   // wrong parameter type
+public static void Main(String[] a)  { }   // wrong name — Java is case-sensitive
+```
+
+> [!NOTE]
+> **Why does `String... args` work?** Varargs is pure compiler sugar — `String...` compiles to exactly the same `String[]` parameter in bytecode. The JVM cannot tell the difference, so it accepts it as the entry point.
+
+### 6.5.3 Can `main()` Be Overloaded? Can It Be Inherited?
+
+```java
+public class MainDemo {
+    public static void main(String[] args) {
+        System.out.println("JVM calls THIS one");
+        main(42);                       // you can call the overload yourself
+        main("healthcare");
+    }
+
+    public static void main(int x)      { System.out.println("overloaded int: " + x); }
+    public static void main(String s)   { System.out.println("overloaded String: " + s); }
+}
+```
+```
+Output:
+JVM calls THIS one
+overloaded int: 42
+overloaded String: healthcare
+```
+
+**Answer**: Yes, `main()` can be overloaded freely — but the JVM **only ever calls the `String[]` version**. Every other overload is an ordinary static method you must invoke yourself.
+
+```java
+class Parent {
+    public static void main(String[] args) { System.out.println("Parent main"); }
+}
+class Child extends Parent { }          // no main of its own
+
+// Running:  java Child
+// Output:   Parent main      ← inherited static method is a valid entry point
+```
+
+**Answer**: Yes, an inherited `main()` works. `java Child` finds `Parent`'s `main` through inheritance.
+
+### 6.5.4 Command-Line Arguments
+
+```java
+public class ReportRunner {
+    public static void main(String[] args) {
+        System.out.println("Argument count: " + args.length);
+
+        for (int i = 0; i < args.length; i++) {
+            System.out.println("args[" + i + "] = " + args[i]);
+        }
+
+        // Arguments are ALWAYS Strings — parse what you need
+        if (args.length < 2) {
+            System.err.println("Usage: java ReportRunner <deptId> <month>");
+            System.exit(1);             // non-zero = failure, readable by shell scripts
+        }
+        int deptId = Integer.parseInt(args[0]);   // may throw NumberFormatException
+        String month = args[1];
+        System.out.println("Generating report for dept " + deptId + ", month " + month);
+    }
+}
+```
+```
+$ java ReportRunner 27 2026-08
+Argument count: 2
+args[0] = 27
+args[1] = 2026-08
+Generating report for dept 27, month 2026-08
+```
+
+| Question | Answer |
+|----------|--------|
+| Is `args` ever `null`? | **No.** With no arguments it is an empty array, so `args.length` is `0` — never a `NullPointerException` on `.length`. |
+| What is `args[0]`? | The **first argument**, not the class name (unlike C, where `argv[0]` is the program name). |
+| What type are arguments? | Always `String`. Numbers must be parsed explicitly. |
+| How do I pass an argument with spaces? | Quote it: `java Demo "Patient Admission"` arrives as one element. |
+
+> [!CAUTION]
+> **`args[0]` is not the program name.** Candidates coming from C or C++ get this wrong constantly. In Java, `java Demo hello` gives `args.length == 1` and `args[0] == "hello"`.
+
+> [!TIP]
+> **From Your Project**: Your Timesheet batch jobs are exactly this pattern — a scheduled runner invoked as `java AttendanceBatch 2026-08 FULL`, reading the period and mode from `args`, then calling `System.exit(1)` on failure so the scheduler marks the job as failed. In Spring Boot the same arguments arrive as `ApplicationArguments`, which wraps `String[] args` and adds option parsing — but the entry point underneath is still a plain `public static void main`.
+
+### 6.5.5 What Happens Between `java Demo` and Your First Line
+
+```
+$ java Demo arg1
+   │
+   ▼
+1. Launcher starts the JVM process
+   │
+   ▼
+2. Bootstrap → Platform → Application class loaders initialize
+   │
+   ▼
+3. Application ClassLoader loads Demo.class (Loading → Linking → Initialization)
+   │
+   ▼
+4. Static variables get real values; static blocks run — TOP TO BOTTOM
+   │
+   ▼
+5. JVM creates the "main" thread
+   │
+   ▼
+6. JVM calls Demo.main(new String[]{"arg1"})  ◄── your first line runs here
+   │
+   ▼
+7. main() returns → JVM waits for all NON-DAEMON threads to finish
+   │
+   ▼
+8. JVM exits
+```
+
+> [!IMPORTANT]
+> **Step 7 is why a program sometimes "won't stop".** `main()` returning does **not** end the JVM. If you started a non-daemon thread (or a thread pool you never shut down), the process stays alive. This is the single most common cause of a Spring Boot integration test or a small utility hanging forever — you will meet it again on Day 6 (daemon threads) and Day 7 (`ExecutorService.shutdown()`).
+
+---
+
 ## 7. OOP — Introduction & Key Concepts
 
 ### Why OOP?
@@ -755,9 +1106,9 @@ public class Patient {
 }
 
 // Objects = Instances (actual patients)
-Patient p1 = new Patient("Angooj", 28);     // Object 1
+Patient p1 = new Patient("Amit", 28);     // Object 1
 Patient p2 = new Patient("Rahul", 32);      // Object 2 — different data, same blueprint
-p1.admit();   // "Angooj admitted to hospital"
+p1.admit();   // "Amit admitted to hospital"
 p2.admit();   // "Rahul admitted to hospital"
 ```
 
@@ -834,12 +1185,12 @@ public class Patient {
 ```
 
 ```java
-Patient p = new Patient("Angooj", 28, "B+");
+Patient p = new Patient("Amit", 28, "B+");
 // p.age = -5;               // ❌ Compile error — age is private
 p.setAge(-5);                 // ❌ Throws IllegalArgumentException
 p.setAge(30);                 // ✅ Valid
 p.setEmail("bad-email");      // ❌ Throws IllegalArgumentException
-p.setEmail("angooj@mail.com"); // ✅ Valid
+p.setEmail("amit@mail.com"); // ✅ Valid
 // p.setBloodGroup("A-");    // ❌ No setter — blood group is read-only
 ```
 
@@ -948,7 +1299,7 @@ public class Patient extends Person {
 ```
 
 ```java
-Patient p = new Patient("Angooj", 28, "Flu");
+Patient p = new Patient("Amit", 28, "Flu");
 p.introduce();       // Overridden — calls Patient's version (which also calls super)
 p.eat();             // Inherited from Person — works as-is
 p.showDiagnosis();   // Patient's own method
@@ -1423,8 +1774,8 @@ public class Patient {
 > [!CAUTION]
 > **What breaks if you override equals() without hashCode()?** HashMap and HashSet will malfunction:
 > ```java
-> Patient p1 = new Patient("P001", "Angooj");
-> Patient p2 = new Patient("P001", "Angooj");
+> Patient p1 = new Patient("P001", "Amit");
+> Patient p2 = new Patient("P001", "Amit");
 > p1.equals(p2);  // true (we overrode equals)
 > 
 > Set<Patient> set = new HashSet<>();
@@ -1594,7 +1945,7 @@ public class Patient {
 
 // Fluent API / Method chaining (USE 5):
 Patient p = new Patient()
-    .withName("Angooj")
+    .withName("Amit")
     .withAge(28);
 ```
 
@@ -1679,7 +2030,7 @@ public class Patient {
 ```
 
 ```java
-Patient p1 = new Patient("Angooj");
+Patient p1 = new Patient("Amit");
 Patient p2 = new Patient("Rahul");
 System.out.println(Patient.getTotalPatients());  // 2 — accessed via CLASS name ✅
 System.out.println(p1.totalPatients);            // 2 — works but bad practice ⚠️
@@ -1714,7 +2065,7 @@ id = 100;
 
 // ⚠️ IMPORTANT: final reference ≠ immutable object
 final List<String> names = new ArrayList<>();
-names.add("Angooj");          // ✅ Modifying object's CONTENT is fine
+names.add("Amit");          // ✅ Modifying object's CONTENT is fine
 names.add("Rahul");           // ✅ Still fine
 // names = new ArrayList<>(); // ❌ Can't change the REFERENCE
 
@@ -1899,6 +2250,204 @@ class Child extends Parent {
 
 ---
 
+## 15.5 Class Initialization & Object Creation Order
+
+"What is the exact output?" questions built on initialization order appear in almost every written test. Once you know the rule, they become free marks.
+
+### 15.5.1 The Golden Rule
+
+```
+╔════════════════════════════════════════════════════════════════════╗
+║  PHASE 1 — ONCE PER CLASS (when the class is first loaded)         ║
+║  ───────────────────────────────────────────────────────────────   ║
+║   1. Parent static variables  →  Parent static blocks              ║
+║   2. Child  static variables  →  Child  static blocks              ║
+║      (in the order they appear in the source, top to bottom)       ║
+╠════════════════════════════════════════════════════════════════════╣
+║  PHASE 2 — EVERY TIME `new` IS CALLED                              ║
+║  ───────────────────────────────────────────────────────────────   ║
+║   3. Parent instance variables → Parent instance blocks            ║
+║   4. Parent constructor body                                       ║
+║   5. Child  instance variables → Child  instance blocks            ║
+║   6. Child  constructor body                                       ║
+╚════════════════════════════════════════════════════════════════════╝
+
+Memory hook:  STATIC before INSTANCE.  PARENT before CHILD.  FIELDS before CONSTRUCTOR.
+```
+
+### 15.5.2 The Full Trace
+
+```java
+class Parent {
+    static   int  ps = printAndReturn("1. Parent STATIC variable");
+    static { System.out.println("2. Parent STATIC block"); }
+
+    int  pi = printAndReturn("4. Parent INSTANCE variable");
+    { System.out.println("5. Parent INSTANCE block"); }
+
+    Parent() { System.out.println("6. Parent CONSTRUCTOR"); }
+
+    static int printAndReturn(String msg) { System.out.println(msg); return 0; }
+}
+
+class Child extends Parent {
+    static   int  cs = printAndReturn("3. Child STATIC variable");
+    static { System.out.println("3b. Child STATIC block"); }
+
+    int  ci = printAndReturn("7. Child INSTANCE variable");
+    { System.out.println("8. Child INSTANCE block"); }
+
+    Child() { System.out.println("9. Child CONSTRUCTOR"); }
+}
+
+public class InitOrderDemo {
+    public static void main(String[] args) {
+        System.out.println("--- creating first Child ---");
+        new Child();
+        System.out.println("--- creating second Child ---");
+        new Child();
+    }
+}
+```
+
+```
+Output:
+--- creating first Child ---
+1. Parent STATIC variable      ┐
+2. Parent STATIC block         │  PHASE 1 — runs ONCE
+3. Child STATIC variable       │
+3b. Child STATIC block         ┘
+4. Parent INSTANCE variable    ┐
+5. Parent INSTANCE block       │
+6. Parent CONSTRUCTOR          │  PHASE 2 — runs per `new`
+7. Child INSTANCE variable     │
+8. Child INSTANCE block        │
+9. Child CONSTRUCTOR           ┘
+--- creating second Child ---
+4. Parent INSTANCE variable    ┐
+5. Parent INSTANCE block       │  PHASE 2 again — statics do NOT repeat
+6. Parent CONSTRUCTOR          │
+7. Child INSTANCE variable     │
+8. Child INSTANCE block        │
+9. Child CONSTRUCTOR           ┘
+```
+
+> [!IMPORTANT]
+> **The detail that catches people out**: instance variables and instance blocks run **before the constructor body**, but **after** the implicit `super()` call. So the parent is fully built before any child field is assigned. That ordering is exactly why calling an overridable method from a constructor is dangerous — see Mistake 3 in §16.5.
+
+### 15.5.3 Static Block vs Instance Block vs Constructor
+
+| Feature | Static Block | Instance Block | Constructor |
+|---------|-------------|----------------|-------------|
+| **Syntax** | `static { }` | `{ }` | `ClassName() { }` |
+| **Runs when** | Class is first loaded | Every object creation | Every object creation |
+| **Runs how often** | Exactly once | Once per object | Once per object |
+| **Runs before** | Everything else | The constructor body | — |
+| **Can access `this`** | ❌ No | ✅ Yes | ✅ Yes |
+| **Can access instance fields** | ❌ No | ✅ Yes | ✅ Yes |
+| **Can take parameters** | ❌ No | ❌ No | ✅ Yes |
+| **Typical use** | Load a driver, build a static lookup table | Shared setup for *all* constructors | Per-object initialization |
+
+```java
+public class AuditLogger {
+    private static final Map<String, String> CODES;
+
+    static {                                   // runs once, at class load
+        CODES = new HashMap<>();
+        CODES.put("ADM", "Admission");
+        CODES.put("DIS", "Discharge");
+        System.out.println("Audit codes loaded");
+    }
+
+    private long createdAt;
+
+    {                                          // runs for EVERY constructor — no duplication
+        createdAt = System.currentTimeMillis();
+    }
+
+    public AuditLogger()             { System.out.println("no-arg"); }
+    public AuditLogger(String user)  { System.out.println("user: " + user); }
+    // Both constructors get createdAt set, without repeating the line twice
+}
+```
+
+> [!TIP]
+> **When is an instance block genuinely useful?** When several constructors need identical setup and you cannot chain them with `this(...)` — for example when initialising a field from a computation that every constructor needs. In practice, constructor chaining is usually cleaner; instance blocks matter most in **anonymous inner classes**, which cannot declare constructors at all (that "double brace initialization" trick you will meet on Day 2).
+
+### 15.5.4 When Is a Class Actually Loaded?
+
+Class loading is **lazy**. Knowing the triggers answers a whole family of output questions.
+
+| Action | Triggers initialization? |
+|--------|-------------------------|
+| `new MyClass()` | ✅ Yes |
+| Calling a static method | ✅ Yes |
+| Reading/writing a **non-final** static field | ✅ Yes |
+| `Class.forName("MyClass")` | ✅ Yes |
+| Initializing a subclass | ✅ Yes — parent first |
+| Reading a **compile-time constant** (`static final int X = 5`) | ❌ **No** — inlined by the compiler |
+| Declaring a variable (`MyClass m;`) | ❌ No |
+| Accessing via an array type (`new MyClass[10]`) | ❌ No |
+| `MyClass.class` | ❌ No |
+
+```java
+class Config {
+    static final int MAX = 100;                  // compile-time constant
+    static final String NAME = getName();        // NOT a constant — method call
+    static { System.out.println("Config loaded"); }
+    static String getName() { return "config"; }
+}
+
+public class LazyDemo {
+    public static void main(String[] args) {
+        System.out.println(Config.MAX);   // prints 100 — "Config loaded" NEVER prints!
+    }
+}
+```
+```
+Output:
+100
+```
+
+> [!CAUTION]
+> **`static final int MAX = 100` is baked into the calling class at compile time.** The bytecode contains the literal `100`; `Config` is never touched, so its static block never runs. Change it to `static final Integer MAX = 100` (a method call to `Integer.valueOf` under the hood) or drop `final`, and the class loads normally — printing `Config loaded` first. This also explains a nasty real-world bug: recompiling only the *consumer* class after changing a constant leaves the old value inlined.
+
+### 15.5.5 Exceptions During Initialization
+
+```java
+class Broken {
+    static { int x = 1 / 0; }        // ArithmeticException inside a static block
+}
+
+public class InitFailDemo {
+    public static void main(String[] args) {
+        try {
+            new Broken();
+        } catch (Throwable t) {
+            System.out.println("1st: " + t.getClass().getSimpleName());
+        }
+        try {
+            new Broken();            // try again
+        } catch (Throwable t) {
+            System.out.println("2nd: " + t.getClass().getSimpleName());
+        }
+    }
+}
+```
+```
+Output:
+1st: ExceptionInInitializerError
+2nd: NoClassDefFoundError
+```
+
+> [!IMPORTANT]
+> **This two-step failure is a genuinely advanced question.** An unchecked exception in a static initializer is wrapped in **`ExceptionInInitializerError`**. The class is then permanently marked *erroneous* — every later attempt to use it throws **`NoClassDefFoundError`**, with the original cause nowhere in sight. When you see `NoClassDefFoundError` in production logs for a class that clearly exists, scroll **up** in the log: the real failure is an earlier `ExceptionInInitializerError`, usually a missing property or a failed static resource load.
+
+> [!TIP]
+> **From Your Project**: In your Healthcare service, a static block that eagerly built a lookup map from a properties file would fail exactly this way if the file were missing in a new environment — the deployment log shows `NoClassDefFoundError` on every subsequent request, and the actual "file not found" cause appears only in the very first stack trace. Moving such setup into a Spring `@PostConstruct` or `@Configuration` bean gives you a clear startup failure instead.
+
+---
+
 ## 16. Memory Model — Stack vs Heap
 
 Understanding where data lives in memory is crucial for interviews and real debugging.
@@ -1917,11 +2466,11 @@ Understanding where data lives in memory is crucial for interviews and real debu
 │  │                           │ │     │   └─────────────────┘   │           │
 │  │  setAge() frame:          │ │     │                          │           │
 │  │    newAge = 30            │ │     │   ┌─────────────────┐   │           │
-│  │                           │ │     │   │  String "Angooj" │◄──┘           │
+│  │                           │ │     │   │  String "Amit" │◄──┘           │
 │  │  (Popped after method     │ │     │   └─────────────────┘               │
 │  │   returns)                │ │     │                                      │
 │  └───────────────────────────┘ │     │   ┌── String Pool ──────────────┐   │
-│                                │     │   │  "Hello"  "World"  "Angooj" │   │
+│                                │     │   │  "Hello"  "World"  "Amit" │   │
 │                                │     │   └─────────────────────────────┘   │
 │                                │     └──────────────────────────────────────┘
 └────────────────────────────────┘
@@ -1944,10 +2493,10 @@ public void example() {
     int x = 10;                      // x (primitive) → STACK
     double y = 20.5;                 // y (primitive) → STACK
     
-    Patient p = new Patient("Angooj", 28);
+    Patient p = new Patient("Amit", 28);
     //     ↑ reference (p) → STACK
     //                       Patient object → HEAP
-    //                       "Angooj" string → HEAP (String Pool)
+    //                       "Amit" string → HEAP (String Pool)
     
     int[] arr = new int[5];
     //    ↑ reference (arr) → STACK
@@ -1964,6 +2513,147 @@ public void example() {
 > - **References** (variables that point to objects) → Stack (if local) or Heap (if inside another object)
 > - **Static variables** → Metaspace (method area)
 > - **String literals** → String Pool (inside Heap)
+
+---
+
+### 16.3 Heap Structure & Garbage Collection Basics
+
+The heap is not one flat block. Understanding its divisions turns "when is my object freed?" from a mystery into a rule.
+
+```
+┌──────────────────────────── HEAP ─────────────────────────────┐
+│                                                               │
+│  ┌──────────────── YOUNG GENERATION ────────────────┐         │
+│  │                                                  │         │
+│  │  ┌────────────┐  ┌──────────┐  ┌──────────┐      │         │
+│  │  │            │  │ Survivor │  │ Survivor │      │         │
+│  │  │    EDEN    │  │    S0    │  │    S1    │      │         │
+│  │  │            │  │ (from)   │  │  (to)    │      │         │
+│  │  └────────────┘  └──────────┘  └──────────┘      │         │
+│  │   new objects     ping-pong between S0 and S1    │         │
+│  │   land here       on each Minor GC               │         │
+│  └──────────────────────┬───────────────────────────┘         │
+│                         │ survived ~15 Minor GCs              │
+│                         │ (tenuring threshold) → promoted     │
+│                         ▼                                     │
+│  ┌───────────────── OLD GENERATION (Tenured) ───────────────┐ │
+│  │  Long-lived objects: caches, singletons, session data    │ │
+│  │  Collected by Major / Full GC — much more expensive      │ │
+│  └──────────────────────────────────────────────────────────┘ │
+└───────────────────────────────────────────────────────────────┘
+
+   Separate, OUTSIDE the heap (native memory, Java 8+):
+┌───────────────────────────────────────────────────────────────┐
+│  METASPACE — class metadata, static variables, constant pool  │
+└───────────────────────────────────────────────────────────────┘
+```
+
+**Why split the heap at all?** Because of the **weak generational hypothesis**: the overwhelming majority of objects die young. A request-scoped DTO lives for milliseconds; a connection pool lives for days. By collecting the small Young Generation frequently and cheaply, and the large Old Generation rarely, the JVM avoids scanning long-lived objects over and over.
+
+| | Minor GC | Major / Full GC |
+|---|---|---|
+| **Collects** | Young Generation only | Old Generation (Full GC = entire heap + Metaspace) |
+| **Frequency** | Often (many times a minute) | Rarely |
+| **Duration** | Milliseconds | Can be hundreds of ms to seconds |
+| **Stop-the-world?** | Yes, but very brief | Yes, and noticeably longer |
+| **Triggered by** | Eden filling up | Old Gen filling up / promotion failure |
+
+### 16.3.1 What Makes an Object Eligible for GC?
+
+An object is collectable when it is **unreachable from any GC root**. GC roots include:
+
+- Local variables and parameters in any live thread's stack
+- Static variables of loaded classes
+- Active threads themselves
+- JNI (native) references
+
+```java
+public class GcEligibility {
+    public static void main(String[] args) {
+        Patient p1 = new Patient("A");     // Object A — reachable via p1
+        Patient p2 = new Patient("B");     // Object B — reachable via p2
+
+        p1 = p2;             // ❗ Object A is now unreachable → eligible for GC
+        p2 = null;           // Object B still reachable via p1 → NOT eligible
+
+        Patient p3 = new Patient("C");
+        p3 = null;           // Object C unreachable → eligible
+
+        // Island of isolation:
+        Node n1 = new Node();
+        Node n2 = new Node();
+        n1.next = n2;        // they reference each other
+        n2.next = n1;
+        n1 = null;
+        n2 = null;           // ❗ BOTH eligible — mutual references don't save them
+    }
+}
+```
+
+> [!IMPORTANT]
+> **The "island of isolation" is the key insight.** Java's GC is **reachability-based**, not reference-counting. Two objects pointing at each other with nothing else pointing at them are both garbage. A naive reference-counting collector would leak them forever. If an interviewer asks "does Java handle circular references?", this is the answer: yes, precisely because it traces from GC roots rather than counting references.
+
+### 16.3.2 Mark and Sweep — The Core Algorithm
+
+```
+Step 1 — MARK:  traverse from every GC root, flag everything reachable
+   GC Roots ──► [A]* ──► [B]*        [D]   [E]      (* = marked)
+            └─► [C]*                  └──────┘  unreachable island
+
+Step 2 — SWEEP: reclaim every unmarked object
+   Heap after: [A] [B] [C]  + free space where D and E were
+
+Step 3 — COMPACT (some collectors): slide survivors together
+   Heap after: [A][B][C] |------------ contiguous free space ------------|
+   → prevents fragmentation, makes new allocation a simple pointer bump
+```
+
+### 16.3.3 GC Algorithms You Should Be Able to Name
+
+| Collector | Flag | Characteristics | Use When |
+|-----------|------|----------------|----------|
+| **Serial** | `-XX:+UseSerialGC` | Single-threaded, stops the world | Small heaps, single-CPU, simple CLI tools |
+| **Parallel** (Throughput) | `-XX:+UseParallelGC` | Multi-threaded collection; Java 8 default | Batch jobs where throughput beats latency |
+| **CMS** (Concurrent Mark Sweep) | `-XX:+UseConcMarkSweepGC` | Mostly concurrent, low pause; **deprecated in 9, removed in 14** | Legacy low-latency apps |
+| **G1** (Garbage First) | `-XX:+UseG1GC` | Region-based, predictable pause targets; **default since Java 9** | General-purpose server apps (your Spring Boot services) |
+| **ZGC / Shenandoah** | `-XX:+UseZGC` | Sub-millisecond pauses, huge heaps | Very large heaps with strict latency SLAs |
+
+> [!NOTE]
+> **You do not need to tune GC for a service-based interview.** You need to be able to say: *"Java 8 defaults to Parallel GC, Java 9 onwards defaults to G1. G1 divides the heap into regions and collects the regions with the most garbage first, which is where the name Garbage First comes from."* That single sentence is enough to clear the bar.
+
+### 16.3.4 `System.gc()` and `finalize()` — Both Traps
+
+```java
+System.gc();        // ⚠️ A REQUEST, not a command. The JVM may ignore it entirely.
+Runtime.getRuntime().gc();   // identical behaviour
+```
+
+> [!CAUTION]
+> **Never call `System.gc()` in production code.** It is only a hint, it typically forces an expensive **Full GC**, and it can turn a smooth application into one with multi-second pauses. If an interviewer asks "how do you force garbage collection?", the correct answer is: **you cannot** — you can only suggest it, and you should not.
+
+`finalize()` was the old hook for cleanup before collection. It is **deprecated since Java 9** for good reasons:
+- No guarantee it ever runs (the JVM may exit first)
+- No guarantee *when* it runs
+- It can resurrect the object, defeating the collection
+- It silently swallows exceptions
+- Objects with finalizers need **two** GC cycles to be freed
+
+The replacement is **try-with-resources** with `AutoCloseable` — deterministic, predictable cleanup you control. You will build this properly on Day 3.
+
+### 16.3.5 Memory Leaks in Java — Yes, They Exist
+
+Garbage collection does not make leaks impossible. It makes them **reachability leaks**: objects you no longer need but are still referenced.
+
+| Leak Source | Why It Leaks | Fix |
+|-------------|-------------|-----|
+| **Static collections** | A `static Map` cache that only ever grows; statics are GC roots | Bound the size, or use `WeakHashMap` |
+| **Unclosed resources** | Streams, connections, result sets hold native memory | try-with-resources |
+| **Listeners not deregistered** | The publisher keeps a strong reference to a dead subscriber | Explicit `removeListener()` |
+| **`ThreadLocal` in a thread pool** | Pooled threads never die, so the value is never released | `remove()` in a `finally` block |
+| **Mutable keys in a `HashMap`** | The key's hash changes, so the entry becomes unreachable but not collectable | Use immutable keys |
+
+> [!TIP]
+> **From Your Project**: The in-request `HashMap` cache you use in the Healthcare service is safe because it is a local variable that dies with the request. A `static Map<String, Patient>` acting as a shared cache would be the dangerous version — it is a GC root, so every patient ever loaded stays in the Old Generation forever, eventually producing `OutOfMemoryError: Java heap space`. That is exactly the reason you reach for `ConcurrentHashMap` with eviction (or a real cache such as Caffeine/Ehcache) rather than a plain static map.
 
 ---
 
@@ -2226,7 +2916,7 @@ s1.equals(s2);     // true — same content
 **Answer**: `var` enables local variable type inference — the compiler determines the type from the initializer.
 
 ```java
-var name = "Angooj";               // Inferred: String
+var name = "Amit";               // Inferred: String
 var list = new ArrayList<String>(); // Inferred: ArrayList<String>
 ```
 
@@ -2732,7 +3422,15 @@ interface C extends A, B { void methodC(); }  // ✅ Valid — extends multiple 
 > - [ ] Can explain constructor chaining and execution order
 > - [ ] Understand Stack vs Heap memory with diagram
 > - [ ] Can predict output for all tricky questions
+> - [ ] Can describe the 3 JVM subsystems and the parent delegation model
+> - [ ] Know why `String.class.getClassLoader()` returns `null`
+> - [ ] Can explain PermGen → Metaspace and interpreter → JIT
+> - [ ] Can explain every keyword in `public static void main(String[] args)`
+> - [ ] Know the full class initialization order (static → instance → constructor)
+> - [ ] Know why `static final int` constants are inlined and skip class loading
+> - [ ] Can explain `ExceptionInInitializerError` → `NoClassDefFoundError`
+> - [ ] Understand Young/Old generation, GC roots, and the island of isolation
 
 ---
 
-**Next (Day 2)**: Strings Deep Dive, Wrapper Classes, Enums & Inner Classes 🚀
+**Tomorrow (Day 2)**: Strings Deep Dive (String Pool, immutability, StringBuilder internals, formatting, regex), Wrapper Classes (autoboxing, Integer cache, overflow), Enums (internals, EnumSet/EnumMap) & Inner Classes (all 4 types, generated files, memory leaks) 🚀

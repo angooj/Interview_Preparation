@@ -6,13 +6,7 @@
 
 ---
 
-## 1. About Me (Angooj Kumar Singh)
-
-- **Name**: Angooj Kumar Singh
-- **Email**: jnv.angooj@gmail.com | **Phone**: +91 7003315201
-- **Education**: B.Tech CSE from FIEM, Kolkata (2016-2020), DGPA: 8.42/10.0
-- **Current Role**: Software Engineer at **Cognizant**, Aug 2020 – Present, Kolkata
-- **Experience**: ~6 years in IT
+## 1. About Me 
 
 ### Projects at Cognizant (use these for "From Your Project" examples)
 
@@ -27,12 +21,6 @@
 - **Tools**: Postman, SSMS, Eclipse/IntelliJ
 
 ### Achievements
-- Smart India Hackathon 2019 Winner
-- HumAIn 2019 Top 20 Finalist
-- ACM ICPC Regionals 2017 & 2018
-- CodeChef max rating 1835 (Div 1)
-
----
 
 ## 2. Goal
 
@@ -47,7 +35,7 @@
 All files go into this folder:
 
 ```
-/Users/angoojsingh/Documents/GitHub/Interview_Preparation/
+Interview_Preparation/
 ├── README.md                          ← 30-day roadmap (master plan)
 ├── Java/
 │   ├── day01_java_basics_oop.md
@@ -63,7 +51,7 @@ All files go into this folder:
 
 ## 4. 30-Day Roadmap Reference
 
-The master roadmap is at: `/Users/angoojsingh/Documents/GitHub/Interview_Preparation/README.md`
+The master roadmap is at: `README.md` in the repo root.
 
 **Always check this file before creating a new day's content** to see what topics are scheduled.
 
@@ -192,17 +180,21 @@ Format: `**Q1 🟢: What is...?**`
 
 | File | Status | Lines | Questions |
 |------|--------|-------|-----------|
-| `day01_java_basics_oop.md` | ✅ Done | ~2,700 | 65 |
-| `day02_strings_wrappers_enums.md` | ✅ Done | ~2,400 | 55 |
-| `day03_exceptions_object_class.md` | ✅ Done | ~2,200 | 55 |
-| `project_story_bank.md` | ✅ Done | — | 25+ stories |
-| Day 4 onwards | ❌ Pending | — | — |
+| `day01_java_basics_oop.md` | ✅ Done | ~3,436 | 65 |
+| `day02_strings_wrappers_enums.md` | ✅ Done | ~3,202 | 55 |
+| `day03_exceptions_object_class.md` | ✅ Done | ~3,041 | 55 |
+| `day04_collections_part1.md` | ✅ Done | ~3,025 | 65 |
+| `day05_collections_part2_generics.md` | ✅ Done | ~3,066 | 60 |
+| `day06_multithreading.md` | ✅ Done | ~3,036 | 60 |
+| `day07_concurrency_api.md` | ✅ Done | ~3,015 | 60 |
+| `project_story_bank.md` | ✅ Done | ~440 | 25+ stories |
+| Day 8 onwards | ❌ Pending | — | — |
 
 ---
 
 ## 7. Quality Standards
 
-1. **Length**: Each day should be 2,000-2,800 lines (comprehensive but not bloated)
+1. **Length**: Each day should be 3,000-3,800 lines (comprehensive but not bloated)
 2. **Questions**: 55-65 interview questions with detailed answers per day
 3. **Code**: All code must be syntactically correct Java and well-commented
 4. **Explanations**: Written for someone who knows basics — don't be too simple, don't assume expert knowledge. Explain clearly with examples.
@@ -215,7 +207,7 @@ Format: `**Q1 🟢: What is...?**`
 
 ## 8. Key Reminders
 
-- **File location**: Always write to `/Users/angoojsingh/Documents/GitHub/Interview_Preparation/Java/`
+- **File location**: Always write to the `Java/` folder in the repo root
 - **Check the roadmap** (`README.md`) before creating content — follow the day-wise topic breakdown
 - **Don't create plans or ask questions** — just generate the content directly
 - **Focus only on content** — no meta-suggestions, no asking what to improve

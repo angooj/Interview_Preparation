@@ -552,7 +552,7 @@ Use this checklist to track your progress. Every topic listed here is covered in
 | 5 | Learned new technology quickly | Spring Boot / Microservices adoption | Self-learning, applying to project, sharing knowledge |
 | 6 | Made a mistake and learned | Production bug / deployment issue | Ownership, root cause analysis, preventive measures |
 | 7 | Mentored / helped a teammate | Guiding junior developers | Leadership, patience, knowledge sharing |
-| 8 | Achievement you're proud of | Smart India Hackathon Win 🏆 | Innovation, teamwork, problem-solving under pressure |
+| 8 | Achievement you're proud of | *Your standout achievement* 🏆 | Innovation, teamwork, problem-solving under pressure |
 
 | Time | Topic | Detailed Action Items |
 |------|-------|----------------------|
@@ -567,14 +567,14 @@ Use this checklist to track your progress. Every topic listed here is covered in
 | 3 | **Why are you leaving Cognizant?** | Positive framing — seeking growth, new challenges, broader exposure. NEVER badmouth. |
 | 4 | **Why do you want to join [company]?** | Research the company: projects, clients, culture, growth opportunities. Be specific. |
 | 5 | **Where do you see yourself in 5 years?** | Growth in technical skills, leadership aspirations, contributing to company. |
-| 6 | **What are your strengths?** | 3 strengths with examples: problem-solving (competitive programming), quick learner (SIH), collaborative (Agile team). |
+| 6 | **What are your strengths?** | 3 strengths, each with a concrete example: problem-solving, quick learner, collaborative (Agile team). |
 | 7 | **What are your weaknesses?** | Genuine but not disqualifying. Show improvement efforts. E.g., "I tend to deep-dive into optimization — I've learned to balance perfection with delivery." |
-| 8 | **What is your greatest achievement?** | Smart India Hackathon Win — describe the problem, your contribution, and impact. |
+| 8 | **What is your greatest achievement?** | Pick one standout achievement — describe the problem, your contribution, and the impact. |
 | 9 | **Describe a challenging project** | Use STAR method — Healthcare project, DocuSign integration. |
 | 10 | **How do you handle pressure/stress?** | Prioritization, breaking tasks down, communication with team. Give example from sprint delivery. |
 | 11 | **Describe a conflict with a coworker** | Emphasize communication, understanding their perspective, finding a solution. |
 | 12 | **What motivates you?** | Solving complex problems, building quality software, continuous learning. |
-| 13 | **Why should we hire you?** | Unique combination: strong fundamentals (ICPC, CodeChef Div 1) + production experience (5+ years) + team player. |
+| 13 | **Why should we hire you?** | Unique combination: strong fundamentals + hands-on production experience + team player. Back each claim with an example. |
 | 14 | **Do you prefer working alone or in a team?** | Both — independent work for deep focus, teamwork for complex features. Give examples. |
 | 15 | **What do you know about our company?** | Always research beforehand: company size, key clients, tech stack, recent news. |
 | 16 | **Salary expectations** | Research market rate. Give a range. "Based on my experience and market standards, I'm looking at X-Y range." |
@@ -990,14 +990,16 @@ Use this checklist to track your progress. Every topic listed here is covered in
 
 ## 🏆 Your Competitive Advantages (Highlight in Every Interview!)
 
+> Fill this table with your own differentiators before the interview — the framing column shows the pattern to follow.
+
 | Advantage | How to Frame It |
 |-----------|----------------|
-| 🏆 **Smart India Hackathon Winner** | "I won the national-level SIH 2019, demonstrating innovation and problem-solving under pressure" |
-| 🌐 **ACM ICPC Regionalist (2x)** | "My team qualified for ICPC regionals twice, which built strong algorithmic thinking" |
-| 📊 **CodeChef Div 1 (1835)** | "My competitive programming background gives me strong DSA foundations" |
-| 💼 **5+ Years Production Experience** | "I've delivered multiple production systems across healthcare and supply chain domains" |
+| 🏆 **Standout achievement** (award, hackathon, competition) | "I won X, which demonstrated innovation and problem-solving under pressure" |
+| 📊 **Algorithmic / DSA background** | "My competitive programming background gives me strong DSA foundations" |
+| 💼 **Production experience** | "I've delivered multiple production systems across healthcare and supply chain domains" |
 | 🔄 **Full Lifecycle Development** | "I've been involved from requirement gathering through deployment and optimization" |
-| 📐 **Xplorica Core Committee (3 years)** | "Leading technical events developed my leadership and communication skills" |
+| 📈 **Measurable impact** | "I optimized a stored procedure from 45s to 2s using a composite index and a CTE rewrite" |
+| 📐 **Leadership / ownership** | "Leading technical initiatives developed my leadership and communication skills" |
 
 ---
 
