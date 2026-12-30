@@ -296,12 +296,12 @@ Every question title MUST have exactly one label:
 
 | Day | Topics | Status |
 |-----|--------|--------|
-| 25 | **Mock Interview 1**: Full-length simulated interview (Core Java + Collections + Java 8) — 30 questions with time pressure | ❌ Pending |
-| 26 | **Mock Interview 2**: Full-length simulated interview (Spring Boot + Microservices + SQL) — 35 questions | ❌ Pending |
-| 27 | **Revision Day 1**: Core Java, Strings, Collections, Concurrency — quick-fire Q&A, output predictions, top 50 must-know answers | ❌ Pending |
-| 28 | **Revision Day 2**: Java 8, Spring, SQL, Design Patterns — quick-fire Q&A, common traps | ❌ Pending |
-| 29 | **Mock Interview 3**: Complete mock with HR round — technical + DSA + design + project discussion + behavioral | ❌ Pending |
-| 30 | **Confidence Day**: Final self-introduction practice, project walkthrough (3-min and 7-min versions), company research template, logistics (resume, documents, setup) | ❌ Pending |
+| 25 | **Mock Interview 1**: Full-length simulated interview (Core Java + Collections + Java 8) — 30 questions with time pressure | ✅ Done |
+| 26 | **Mock Interview 2**: Full-length simulated interview (Spring Boot + Microservices + SQL) — 35 questions | ✅ Done |
+| 27 | **Revision Day 1**: Core Java, Strings, Collections, Concurrency — quick-fire Q&A, output predictions, top 50 must-know answers | ✅ Done |
+| 28 | **Revision Day 2**: Java 8, Spring, SQL, Design Patterns — quick-fire Q&A, common traps | ✅ Done |
+| 29 | **Mock Interview 3**: Complete mock with HR round — technical + DSA + design + project discussion + behavioral | ✅ Done |
+| 30 | **Confidence Day**: Final self-introduction practice, project walkthrough (3-min and 7-min versions), company research template, logistics (resume, documents, setup) | ✅ Done |
 
 ---
 
@@ -340,6 +340,12 @@ Every question title MUST have exactly one label:
 | `day22_solid_system_design.md` | ~3,001 | 60 (🟢🟡🔴) | SOLID, DRY/KISS/YAGNI, load balancing, caching, replication, sharding, CAP, rate limiting, URL shortener, parking lot, appointment booking, dynamic programming, greedy, 10 Common Mistakes |
 | `day23_hr_behavioral_part1.md` | ~3,004 | 64 (🟢🟡🔴) | Two-minute introduction, 19 HR questions with worksheets and dialogues, salary negotiation, SDLC models, Scrum, Kanban, mock conversations, 10 Common Mistakes |
 | `day24_hr_behavioral_part2.md` | ~3,008 | 63 (🟢🟡🔴) | STAR method, eight stories, three projects in 3 and 7 minutes, architecture drawings, deep-dive questions, traps in your own stories, 10 Common Mistakes |
+| `day25_mock_interview_1.md` | ~3,001 | 56 (🟢🟡🔴) | Mock 1 (Core Java, Collections, Java 8): 30 questions on their own first, then model answers with three points each, follow-up questions, coding tasks, scoring table and gap analysis, 10 Common Mistakes |
+| `day26_mock_interview_2.md` | ~3,119 | 56 (🟢🟡🔴) | Mock 2 (Spring Boot, Microservices, SQL): 35 questions on their own first, then model answers, SQL on paper, live debugging, scoring table and gap analysis, 10 Common Mistakes |
+| `day27_revision_part1.md` | ~3,001 | 60 (🟢🟡🔴) | Revision of Core Java, Strings, Collections and Concurrency: short answers with pointers to the original day, output predictions, top 50 must-know answers, 10 Common Mistakes |
+| `day28_revision_part2.md` | ~3,007 | 56 (🟢🟡🔴) | Revision of Java 8–21, Spring, JPA, Microservices, SQL (15 queries), Design Patterns and SOLID, 40 rapid-fire questions, what belongs on your own four pages, 10 Common Mistakes |
+| `day29_mock_interview_3.md` | ~3,003 | 57 (🟢🟡🔴) | Mock 3 in five rounds (introduction, technical, coding, design, HR) with scorecard, pools of 10 DSA and 10 design questions, evaluation of all three interviews, Top 80 speed run, 10 Common Mistakes |
+| `day30_confidence_day.md` | ~3,003 | 60 (🟢🟡🔴) | Final introduction, project in 3 and 7 minutes, logistics, company research template, calm before the interview, 30 warm-up exercises, 10 topics that almost always come up, 10 Common Mistakes |
 | `project_story_bank.md` | ~440 | — | 25+ ready-to-use interview stories mapping technical topics to Healthcare/Timesheet/Supply Chain projects, 5 STAR behavioral stories, Quick topic-to-story reference card |
 
 ---
@@ -416,22 +422,22 @@ Notice: detailed explanation, ASCII bit visualization, interview tip, explains t
 
 ## PART 10: NEXT STEPS
 
-**The next day to generate is Day 25**. Topic from the roadmap (Mock Interview 1): a full-length simulated interview on Core Java, Collections and Java 8, with 30 questions under time pressure and an evaluation.
+**All 30 days are done.** There is no further day to generate. If a file is revised later, keep the format of Part 8 and the conventions below.
 
-See `README.md` (Day 25) for the full list. After Day 25, proceed sequentially: Day 26 (Mock 2: Spring Boot, Microservices, SQL), Day 27–28 (Revision), Day 29 (Complete mock with HR round), Day 30 (Final day).
-
-**Conventions set in Days 8–24** (keep them):
-- Every output block comes from really running the code. Java outputs were checked on Java 21 and 23 (Days 19–24: Java 21). SQL results come from an equivalent standard query, because the T-SQL itself was not run on SQL Server
+**Conventions set in Days 8–30** (keep them):
+- Every output block comes from really running the code. Java outputs were checked on Java 21 and 23 (Days 19–30: Java 21). SQL results come from an equivalent standard query, because the T-SQL itself was not run on SQL Server
 - SQL days share one small practice database (`employees`, `departments`, `projects`, `assignments`, `patients`, `visits`), described in Day 11 §1.2 and §9.1
 - "From Your Project" tips never tell the reader to claim work that they did not do
 - Spring days (13–18) use the packages and examples of a hospital (`Patient`, `Ward`, `Admission`). The code ran on Java 21 with Spring Boot 3.3 (Day 16: Spring Boot 3.1), and database examples on MySQL
 - What was not run is only shown as configuration or code without an output block: Spring Cloud, Resilience4j, Kafka, RabbitMQ, `docker build`/`run`, Kubernetes, Jenkins
 - DSA and design days (19–22) compare fast solutions with a simple one on random data where possible. Redis, CDN and load balancers are only simulated in plain Java
 - HR days (23–24) use blanks (`____`) for every personal fact. The reader fills them in on a private copy, never in this repository. "Predict the output" there is half code and half "what will be asked next?"
+- Mock interviews (25, 26, 29) show all questions on their own first, then the model answers with points, follow-up questions and an evaluation
+- Revision days (27, 28) give short answers and output predictions and point back to the original day. The reader writes the four summary pages by hand, so Day 28 only says what belongs on them
 - The README rows for revision blocks (for example Day 22 "Week 3–4 Revision") are practice only and are not part of the day files
 
 ---
 
 > **END OF INIT.md**
 > This file contains everything needed to continue generating interview preparation materials.
-> Any AI reading this should produce content identical in quality, format, and depth to Days 1-24.
+> Any AI reading this should produce content identical in quality, format, and depth to Days 1-30.

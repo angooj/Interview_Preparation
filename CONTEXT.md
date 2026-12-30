@@ -64,7 +64,12 @@ Interview_Preparation/
 │   ├── day22_solid_system_design.md
 │   ├── day23_hr_behavioral_part1.md
 │   ├── day24_hr_behavioral_part2.md
-│   ├── day25_....md                   ← Future days go here
+│   ├── day25_mock_interview_1.md
+│   ├── day26_mock_interview_2.md
+│   ├── day27_revision_part1.md
+│   ├── day28_revision_part2.md
+│   ├── day29_mock_interview_3.md
+│   ├── day30_confidence_day.md
 │   └── project_story_bank.md          ← Stories mapping topics to my projects
 ```
 
@@ -232,8 +237,13 @@ Format: `**Q1 🟢: What is...?**`
 | `day22_solid_system_design.md` | ✅ Done | ~3,001 | 60 |
 | `day23_hr_behavioral_part1.md` | ✅ Done | ~3,004 | 64 |
 | `day24_hr_behavioral_part2.md` | ✅ Done | ~3,008 | 63 |
+| `day25_mock_interview_1.md` | ✅ Done | ~3,001 | 56 |
+| `day26_mock_interview_2.md` | ✅ Done | ~3,119 | 56 |
+| `day27_revision_part1.md` | ✅ Done | ~3,001 | 60 |
+| `day28_revision_part2.md` | ✅ Done | ~3,007 | 56 |
+| `day29_mock_interview_3.md` | ✅ Done | ~3,003 | 57 |
+| `day30_confidence_day.md` | ✅ Done | ~3,003 | 60 |
 | `project_story_bank.md` | ✅ Done | ~440 | 25+ stories |
-| Day 25 onwards | ❌ Pending | — | — |
 
 ---
 
