@@ -353,7 +353,7 @@ Every question title MUST have exactly one label:
 | `day28_revision_part2.md` | ~3,007 | 56 (🟢🟡🔴) | Revision of Java 8–21, Spring, JPA, Microservices, SQL (15 queries), Design Patterns and SOLID, 40 rapid-fire questions, what belongs on your own four pages, 10 Common Mistakes |
 | `day29_mock_interview_3.md` | ~3,003 | 57 (🟢🟡🔴) | Mock 3 in five rounds (introduction, technical, coding, design, HR) with scorecard, pools of 10 DSA and 10 design questions, evaluation of all three interviews, Top 80 speed run, 10 Common Mistakes |
 | `day30_confidence_day.md` | ~3,003 | 60 (🟢🟡🔴) | Final introduction, project in 3 and 7 minutes, logistics, company research template, calm before the interview, 30 warm-up exercises, 10 topics that almost always come up, 10 Common Mistakes |
-| `project_story_bank.md` | ~440 | — | 25+ ready-to-use interview stories mapping technical topics to Healthcare/Timesheet/Supply Chain projects, 5 STAR behavioral stories, Quick topic-to-story reference card |
+| `project_story_bank.md` | ~1,038 | — | 38 stories: Core Java, Spring Boot, SQL (all three projects), design and working method, 12 STAR stories; each with a basis mark (notes / check), most with a 30-second version and follow-up questions. Honest answers for topics not used in a project, truth check of all numbers, story-to-question tables |
 
 ---
 
@@ -439,6 +439,7 @@ Notice: detailed explanation, ASCII bit visualization, interview tip, explains t
 - What was not run is only shown as configuration or code without an output block: Spring Cloud, Resilience4j, Kafka, RabbitMQ, `docker build`/`run`, Kubernetes, Jenkins
 - DSA and design days (19–22) compare fast solutions with a simple one on random data where possible. Redis, CDN and load balancers are only simulated in plain Java
 - HR days (23–24) use blanks (`____`) for every personal fact. The reader fills them in on a private copy, never in this repository. "Predict the output" there is half code and half "what will be asked next?"
+- The story bank marks every story as based on the project notes (✅) or to be confirmed by the reader (✏️). New claims or numbers always go into its truth check (Part 7), and it must not contradict Day 24
 - Mock interviews (25, 26, 29) show all questions on their own first, then the model answers with points, follow-up questions and an evaluation
 - Revision days (27, 28) give short answers and output predictions and point back to the original day. The reader writes the four summary pages by hand, so Day 28 only says what belongs on them
 - Day 0 has numbered multiple-choice questions (A1, B1, …) in addition to the usual 55–65 questions. Each answer key was checked by a program. It names no companies, because their formats change

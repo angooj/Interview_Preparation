@@ -246,7 +246,7 @@ Format: `**Q1 🟢: What is...?**`
 | `day28_revision_part2.md` | ✅ Done | ~3,007 | 56 |
 | `day29_mock_interview_3.md` | ✅ Done | ~3,003 | 57 |
 | `day30_confidence_day.md` | ✅ Done | ~3,003 | 60 |
-| `project_story_bank.md` | ✅ Done | ~440 | 25+ stories |
+| `project_story_bank.md` | ✅ Done | ~1,038 | 38 stories |
 
 ---
 
