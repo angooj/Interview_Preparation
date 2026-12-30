@@ -58,7 +58,13 @@ Interview_Preparation/
 │   ├── day16_rest_security_testing.md
 │   ├── day17_microservices_part1.md
 │   ├── day18_microservices_part2_docker_git.md
-│   ├── day19_....md                   ← Future days go here
+│   ├── day19_dsa_part1.md
+│   ├── day20_dsa_part2.md
+│   ├── day21_design_patterns.md
+│   ├── day22_solid_system_design.md
+│   ├── day23_hr_behavioral_part1.md
+│   ├── day24_hr_behavioral_part2.md
+│   ├── day25_....md                   ← Future days go here
 │   └── project_story_bank.md          ← Stories mapping topics to my projects
 ```
 
@@ -220,8 +226,14 @@ Format: `**Q1 🟢: What is...?**`
 | `day16_rest_security_testing.md` | ✅ Done | ~3,026 | 55 |
 | `day17_microservices_part1.md` | ✅ Done | ~3,006 | 60 |
 | `day18_microservices_part2_docker_git.md` | ✅ Done | ~3,008 | 63 |
+| `day19_dsa_part1.md` | ✅ Done | ~3,335 | 57 |
+| `day20_dsa_part2.md` | ✅ Done | ~3,145 | 56 |
+| `day21_design_patterns.md` | ✅ Done | ~3,008 | 57 |
+| `day22_solid_system_design.md` | ✅ Done | ~3,001 | 60 |
+| `day23_hr_behavioral_part1.md` | ✅ Done | ~3,004 | 64 |
+| `day24_hr_behavioral_part2.md` | ✅ Done | ~3,008 | 63 |
 | `project_story_bank.md` | ✅ Done | ~440 | 25+ stories |
-| Day 19 onwards | ❌ Pending | — | — |
+| Day 25 onwards | ❌ Pending | — | — |
 
 ---
 

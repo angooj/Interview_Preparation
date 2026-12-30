@@ -285,12 +285,12 @@ Every question title MUST have exactly one label:
 
 | Day | Topics | Status |
 |-----|--------|--------|
-| 19 | **DSA Part 1**: Arrays (two pointer, sliding window, kadane's), Strings (reverse, palindrome, anagram, duplicate chars, permutations), Linked List (reverse, detect cycle, merge two sorted, find middle), Stack (balanced parentheses, next greater element, min stack). Stretch: recursion & backtracking, bit manipulation | ❌ Pending |
-| 20 | **DSA Part 2**: Queue, Trees (BST, inorder/preorder/postorder, BFS/DFS, height, LCA), Sorting (bubble/selection/insertion/merge/quick — know time/space complexity), Searching (binary search variations), Hashing, basic graph concepts, Big-O notation. Stretch: heap, trie | ❌ Pending |
-| 21 | **Design Patterns (all 23 GoF)**: Singleton (eager/lazy/double-checked/enum), Factory, Abstract Factory, Builder, Prototype, Adapter, Decorator, Proxy, Strategy, Observer, Template Method, Facade, Command, Iterator, MVC — with real project examples | ❌ Pending |
-| 22 | **System Design Basics + SOLID**: SOLID principles (with Healthcare project examples for each), DRY/KISS/YAGNI, system design basics (load balancer, CDN, caching layers, database sharding, horizontal vs vertical scaling, CAP theorem, rate limiting), design a URL shortener / parking lot (basic level). Stretch: dynamic programming, greedy | ❌ Pending |
-| 23 | **HR + Behavioral Part 1**: Self-introduction (2-minute script), "Tell me about yourself", "Why are you leaving?", "Where do you see yourself in 5 years?", "What are your strengths/weaknesses?", "Why should we hire you?", salary negotiation, notice period, Agile/Scrum & SDLC | ❌ Pending |
-| 24 | **HR + Behavioral Part 2**: STAR stories (Situation-Task-Action-Result) for: technical challenge, tight deadline, team conflict, mentoring, mistake & learning, greatest achievement, leadership, handling pressure. Project deep dive (3-min and 7-min walkthroughs, architecture) | ❌ Pending |
+| 19 | **DSA Part 1**: Arrays (two pointer, sliding window, kadane's), Strings (reverse, palindrome, anagram, duplicate chars, permutations), Linked List (reverse, detect cycle, merge two sorted, find middle), Stack (balanced parentheses, next greater element, min stack). Stretch: recursion & backtracking, bit manipulation | ✅ Done |
+| 20 | **DSA Part 2**: Queue, Trees (BST, inorder/preorder/postorder, BFS/DFS, height, LCA), Sorting (bubble/selection/insertion/merge/quick — know time/space complexity), Searching (binary search variations), Hashing, basic graph concepts, Big-O notation. Stretch: heap, trie | ✅ Done |
+| 21 | **Design Patterns (all 23 GoF)**: Singleton (eager/lazy/double-checked/enum), Factory, Abstract Factory, Builder, Prototype, Adapter, Decorator, Proxy, Strategy, Observer, Template Method, Facade, Command, Iterator, MVC — with real project examples | ✅ Done |
+| 22 | **System Design Basics + SOLID**: SOLID principles (with Healthcare project examples for each), DRY/KISS/YAGNI, system design basics (load balancer, CDN, caching layers, database sharding, horizontal vs vertical scaling, CAP theorem, rate limiting), design a URL shortener / parking lot (basic level). Stretch: dynamic programming, greedy | ✅ Done |
+| 23 | **HR + Behavioral Part 1**: Self-introduction (2-minute script), "Tell me about yourself", "Why are you leaving?", "Where do you see yourself in 5 years?", "What are your strengths/weaknesses?", "Why should we hire you?", salary negotiation, notice period, Agile/Scrum & SDLC | ✅ Done |
+| 24 | **HR + Behavioral Part 2**: STAR stories (Situation-Task-Action-Result) for: technical challenge, tight deadline, team conflict, mentoring, mistake & learning, greatest achievement, leadership, handling pressure. Project deep dive (3-min and 7-min walkthroughs, architecture) | ✅ Done |
 
 ### Week 5: Revision & Mock Interviews
 
@@ -334,6 +334,12 @@ Every question title MUST have exactly one label:
 | `day16_rest_security_testing.md` | ~3,026 | 55 (🟢🟡🔴) | REST design (status codes, versioning, pagination, idempotency), Spring Security filter chain, JWT, method security, CORS and CSRF, JUnit 5, Mockito, MockMvc, caching, scheduling, async, logging, API documentation, Postman, 10 Common Mistakes |
 | `day17_microservices_part1.md` | ~3,006 | 60 (🟢🟡🔴) | Monolith vs microservices, 12-factor app, CAP, API gateway, service discovery, load balancing, Resilience4j patterns, configuration, communication styles, Maven (lifecycle, scopes, conflicts, multi-module), 10 Common Mistakes |
 | `day18_microservices_part2_docker_git.md` | ~3,008 | 63 (🟢🟡🔴) | Saga, outbox, CQRS, event sourcing, Kafka vs RabbitMQ, tracing, ELK, health probes, Docker, Compose, Kubernetes basics, CI/CD, Git (merge, rebase, reset, reflog, bisect, branching strategies), complete hospital architecture workshop, 10 Common Mistakes |
+| `day19_dsa_part1.md` | ~3,335 | 57 (🟢🟡🔴) | Big O, amortized analysis, arrays (two pointers, sliding window, prefix sums, Kadane), strings, linked lists, stack (monotonic stack, min stack, postfix), recursion and backtracking, bit manipulation, 10 Common Mistakes |
+| `day20_dsa_part2.md` | ~3,145 | 56 (🟢🟡🔴) | Queue, deque, binary trees, BST, all sorting algorithms, binary search variations, hashing, graphs (BFS, DFS, topological sort, Dijkstra, Bellman-Ford, MST), heap, trie, 10 Common Mistakes |
+| `day21_design_patterns.md` | ~3,008 | 57 (🟢🟡🔴) | All 23 GoF patterns with JDK, Spring and hospital examples, look-alike comparisons, workshop from if/else to patterns, whiteboard drawings, 10 Common Mistakes |
+| `day22_solid_system_design.md` | ~3,001 | 60 (🟢🟡🔴) | SOLID, DRY/KISS/YAGNI, load balancing, caching, replication, sharding, CAP, rate limiting, URL shortener, parking lot, appointment booking, dynamic programming, greedy, 10 Common Mistakes |
+| `day23_hr_behavioral_part1.md` | ~3,004 | 64 (🟢🟡🔴) | Two-minute introduction, 19 HR questions with worksheets and dialogues, salary negotiation, SDLC models, Scrum, Kanban, mock conversations, 10 Common Mistakes |
+| `day24_hr_behavioral_part2.md` | ~3,008 | 63 (🟢🟡🔴) | STAR method, eight stories, three projects in 3 and 7 minutes, architecture drawings, deep-dive questions, traps in your own stories, 10 Common Mistakes |
 | `project_story_bank.md` | ~440 | — | 25+ ready-to-use interview stories mapping technical topics to Healthcare/Timesheet/Supply Chain projects, 5 STAR behavioral stories, Quick topic-to-story reference card |
 
 ---
@@ -410,25 +416,22 @@ Notice: detailed explanation, ASCII bit visualization, interview tip, explains t
 
 ## PART 10: NEXT STEPS
 
-**The next day to generate is Day 19**. Topics from the roadmap (DSA Part 1):
-- Time and space complexity: Big O, best/average/worst case, amortized analysis
-- Arrays: traversal, two pointers, sliding window, Kadane's algorithm, prefix sums
-- Strings: reverse, palindrome, anagram, longest substring without repeating characters
-- Linked list: insert, delete, reverse, find the middle, detect a cycle, merge two sorted lists
-- Stack: implementation, balanced parentheses, next greater element, min stack
-- Stretch: recursion and backtracking, bit manipulation
+**The next day to generate is Day 25**. Topic from the roadmap (Mock Interview 1): a full-length simulated interview on Core Java, Collections and Java 8, with 30 questions under time pressure and an evaluation.
 
-See `README.md` (Day 19) for the full list. After Day 19, proceed sequentially: Day 20 (DSA Part 2), Day 21 (Design Patterns), Day 22 (System Design + SOLID), Day 23–24 (HR + Behavioral), Day 25–30 (Mocks and Revision).
+See `README.md` (Day 25) for the full list. After Day 25, proceed sequentially: Day 26 (Mock 2: Spring Boot, Microservices, SQL), Day 27–28 (Revision), Day 29 (Complete mock with HR round), Day 30 (Final day).
 
-**Conventions set in Days 8–18** (keep them):
-- Every output block comes from really running the code. Java outputs were checked on Java 21 and 23. SQL results come from an equivalent standard query, because the T-SQL itself was not run on SQL Server
+**Conventions set in Days 8–24** (keep them):
+- Every output block comes from really running the code. Java outputs were checked on Java 21 and 23 (Days 19–24: Java 21). SQL results come from an equivalent standard query, because the T-SQL itself was not run on SQL Server
 - SQL days share one small practice database (`employees`, `departments`, `projects`, `assignments`, `patients`, `visits`), described in Day 11 §1.2 and §9.1
 - "From Your Project" tips never tell the reader to claim work that they did not do
 - Spring days (13–18) use the packages and examples of a hospital (`Patient`, `Ward`, `Admission`). The code ran on Java 21 with Spring Boot 3.3 (Day 16: Spring Boot 3.1), and database examples on MySQL
 - What was not run is only shown as configuration or code without an output block: Spring Cloud, Resilience4j, Kafka, RabbitMQ, `docker build`/`run`, Kubernetes, Jenkins
+- DSA and design days (19–22) compare fast solutions with a simple one on random data where possible. Redis, CDN and load balancers are only simulated in plain Java
+- HR days (23–24) use blanks (`____`) for every personal fact. The reader fills them in on a private copy, never in this repository. "Predict the output" there is half code and half "what will be asked next?"
+- The README rows for revision blocks (for example Day 22 "Week 3–4 Revision") are practice only and are not part of the day files
 
 ---
 
 > **END OF INIT.md**
 > This file contains everything needed to continue generating interview preparation materials.
-> Any AI reading this should produce content identical in quality, format, and depth to Days 1-18.
+> Any AI reading this should produce content identical in quality, format, and depth to Days 1-24.
