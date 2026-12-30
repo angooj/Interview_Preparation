@@ -1,6 +1,6 @@
 # 📘 Day 1 — Java Basics + OOP Fundamentals
 
-**Date**: Aug 18, 2026 | **Duration**: ~5 hours
+**Duration**: ~5 hours
 **Goal**: Master Java basics and all 4 OOP pillars with real-world examples
 
 ---
@@ -2783,7 +2783,7 @@ List<String> immutable = List.of("A", "B", "C");   // Java 9+
 // immutable.add("D");         // ❌ UnsupportedOperationException
 ```
 
-## 17. Interview Questions & Answers (65+)
+## 17. Interview Questions & Answers
 
 ### Category A: Java Platform (5 Questions)
 
@@ -2839,8 +2839,9 @@ Modern JVMs use **tiered compilation**: C1 (quick compile, basic optimizations) 
 **Q5 🟡: Can we run a Java program without the `main()` method?**
 
 **Answer**:
-- **Java 6 and earlier**: Yes, using a static initializer block (the JVM loaded the class and ran static blocks before looking for main). But the program would end with a "Main method not found" error.
-- **Java 7+**: No. The JVM checks for `main()` **first**, before running static blocks. If main is missing, it throws `Error: Main method not found`.
+- **Java 6 and earlier**: Yes, using a static initializer block (the JVM loaded the class and ran static blocks before looking for main). But the program would then end with `NoSuchMethodError: main`, unless the block called `System.exit()`.
+- **Java 7+**: No. The JVM checks for `main()` **first**, before running static blocks. If main is missing, it reports `Error: Main method not found`.
+- **Java 25+**: You still need a `main`, but it no longer has to be `public static` or take `String[]`. Compact source files and instance main methods were finalized by JEP 512, so `void main() { }` is enough.
 
 ---
 
@@ -2879,7 +2880,7 @@ Java 5 introduced **autoboxing/unboxing** for automatic conversion between them.
 
 **Q8 🟡: Why is `char` 2 bytes in Java?**
 
-**Answer**: Java uses **Unicode** (UTF-16) to represent characters, supporting international scripts (Chinese, Arabic, Hindi, Bengali, etc.). Unicode needs 2 bytes per character. C/C++ uses ASCII which only needs 1 byte but is limited to 128 characters.
+**Answer**: Java uses **Unicode** (UTF-16) to represent characters, supporting international scripts (Chinese, Arabic, Hindi, Bengali, etc.). One `char` is one 16-bit UTF-16 **code unit**, which covers the most common 65,536 code points. Characters beyond that range (most emoji, for example) need **two** `char`s, called a surrogate pair, so `"😀".length()` is `2`. A C/C++ `char` is 1 byte, enough for ASCII's 128 characters.
 
 ---
 
@@ -3119,7 +3120,11 @@ System.out.println(p.x);  // 10 — Parent's x! (No polymorphism for fields)
 
 **Q37 🔴: What is the execution order of static blocks, instance blocks, and constructors?**
 
-**Answer**: Static blocks (parent→child, once) → Instance block → Constructor (parent→child, per `new`).
+**Answer**:
+1. **Once, when the class is initialized**: parent static block → child static block
+2. **On every `new`**: parent instance block → parent constructor → child instance block → child constructor
+
+The parent is **fully** constructed (its instance block *and* its constructor) before the child's instance block runs.
 
 ---
 

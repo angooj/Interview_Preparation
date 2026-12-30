@@ -1,6 +1,6 @@
 # 📘 Day 5 — Collections Framework (Part 2) + Generics Deep Dive
 
-**Date**: Aug 22, 2026 | **Duration**: ~5 hours
+**Duration**: ~5 hours
 **Goal**: Complete the Collections picture with remaining Map implementations (ConcurrentHashMap is CRITICAL), Queue/Deque, and master Generics — the type-safety backbone of Java.
 
 ---
@@ -1183,11 +1183,11 @@ pq.remove(20);          // linear scan, then sift to restore the invariant
 // ❌ TRAP 3 — a null or inconsistent comparator
 PriorityQueue<Patient> pq = new PriorityQueue<>();
 pq.offer(patient);      // ❌ ClassCastException — Patient is not Comparable
-                        //    …and it is thrown on the SECOND offer, not the first!
+                        //    …thrown on the very FIRST offer in current JDKs
 ```
 
 > [!CAUTION]
-> **The `ClassCastException` appears on the second `offer`, not the first.** A single-element heap performs no comparisons, so nothing fails. Comparison only begins when sift-up runs. This delayed failure is a favourite output-prediction question. Either implement `Comparable` or pass a `Comparator` to the constructor.
+> **The code compiles, and the `ClassCastException` appears only at runtime.** In current JDKs the first `offer` already casts the element to `Comparable`, so it fails immediately. On **Java 8** the first `offer` skipped sift-up and succeeded, and the exception came on the **second** — so if an interviewer says "second", they are thinking of Java 8. Either implement `Comparable` or pass a `Comparator` to the constructor.
 
 #### Min-Heap, Max-Heap and Bounded "Top K"
 
@@ -1329,13 +1329,13 @@ List<String> withDupes = List.of("a", "b", "a", "c");
 Set<String> unordered = new HashSet<>(withDupes);        // dedupes, order lost
 Set<String> ordered   = new LinkedHashSet<>(withDupes);  // ⭐ dedupes, order kept
 Set<String> sorted    = new TreeSet<>(withDupes);        // dedupes, sorted
-Set<String> immutable = Set.copyOf(withDupes);           // ❌ throws — duplicates not allowed!
+Set<String> immutable = Set.copyOf(withDupes);           // ✅ Java 10, dedupes, immutable (no nulls)
 
 List<String> backToList = new ArrayList<>(ordered);
 ```
 
 > [!CAUTION]
-> **`Set.copyOf(listWithDuplicates)` throws `IllegalArgumentException`.** Unlike `new HashSet<>(list)`, which silently dedupes, the Java 9+ immutable factories reject duplicates outright. Migrating from `Collections.unmodifiableSet(new HashSet<>(list))` to `Set.copyOf(list)` can therefore turn working code into a runtime exception — a genuinely surprising incompatibility.
+> **`Set.of("a", "a")` throws `IllegalArgumentException`, but `Set.copyOf(listWithDuplicates)` does not.** `Set.of` treats a repeated literal as a programming mistake and rejects it. `Set.copyOf` takes an existing collection and silently dedupes it, like `new HashSet<>(list)`. Both reject `null` with a `NullPointerException`, and neither keeps the order.
 
 #### List/Set ↔ Map
 
@@ -2582,7 +2582,7 @@ When size exceeds `maxSize`, the least recently used entry is auto-evicted.
 
 **Q8 🔴: What is a "weakly consistent" iterator?**
 
-**Answer**: ConcurrentHashMap iterators are weakly consistent — they reflect the state of the map at some point during or since the iterator was created. They MAY reflect concurrent modifications but are NOT guaranteed to. They NEVER throw ConcurrentModificationException. This is a deliberate design trade-off: correctness over strict consistency, since locking the entire map for iteration would defeat the purpose.
+**Answer**: ConcurrentHashMap iterators are weakly consistent — they reflect the state of the map at some point during or since the iterator was created. They MAY reflect concurrent modifications but are NOT guaranteed to. They NEVER throw ConcurrentModificationException. This is a deliberate trade-off: concurrency and throughput over a strictly consistent view, since locking the entire map for iteration would defeat the purpose.
 
 ---
 
@@ -2876,7 +2876,7 @@ List<Number> nums = ints;
 
 ---
 
-### Category D: Tricky Output & Scenario Questions (15 Questions)
+### Category D: Tricky Output & Scenario Questions (19 Questions)
 
 ---
 
@@ -3026,12 +3026,92 @@ class PatientRepo extends Repository<Patient> {
 
 **Q60 🔴: What is the diamond problem with generics?**
 
-**Answer**: When a class implements two generic interfaces with the same erased type:
+**Answer**: It is when a class tries to implement the **same** generic interface twice with different type arguments:
 ```java
 interface Processor<T> { void process(T item); }
 class MyProcessor implements Processor<String>, Processor<Integer> { }
-// ❌ Compile error! Both erase to process(Object) — ambiguous
+// ❌ Compile error! Processor cannot be implemented twice with different type arguments
 ```
+After erasure both are the same interface, `Processor`, so the JVM could not tell them apart. The compiler would also need two bridge methods with the identical signature `process(Object)`. **Fix**: use composition — two fields or two small classes, each implementing one `Processor`.
+
+---
+
+**Q61 🟡: Predict the output — ConcurrentHashMap return values:**
+```java
+ConcurrentMap<String, Integer> map = new ConcurrentHashMap<>();
+System.out.println(map.putIfAbsent("A", 1));
+System.out.println(map.putIfAbsent("A", 2));
+System.out.println(map.merge("A", 5, Integer::sum));
+System.out.println(map.computeIfPresent("A", (k, v) -> null));
+System.out.println(map);
+```
+
+**Answer**: `null`, `1`, `6`, `null`, `{}`.
+- `putIfAbsent` returns the **previous** value: `null` the first time, then the existing `1` (the `2` is ignored)
+- `merge` returns the **new** value: `1 + 5 = 6`
+- Returning `null` from `computeIfPresent` **removes** the entry, so the map ends up empty
+
+---
+
+**Q62 🟡: Predict the output — mixing queue and stack methods on ArrayDeque:**
+```java
+Deque<Integer> d = new ArrayDeque<>();
+d.offer(1);
+d.push(2);
+d.offer(3);
+d.push(4);
+System.out.println(d);
+System.out.println(d.pop() + " " + d.pollLast() + " " + d.peek());
+System.out.println(d);
+```
+
+**Answer**:
+```
+[4, 2, 1, 3]
+4 3 2
+[2, 1]
+```
+`offer()` adds at the **tail**, `push()` adds at the **head**. `pop()` and `peek()` work on the head, `pollLast()` on the tail, and `peek()` does not remove anything.
+
+---
+
+**Q63 🔴: Predict the output — type erasure and heap pollution:**
+```java
+List<String> strings = new ArrayList<>();
+List<Integer> numbers = new ArrayList<>();
+System.out.println(strings.getClass() == numbers.getClass());
+
+List raw = strings;
+raw.add(42);
+System.out.println(strings.size());
+System.out.println(raw.get(0));
+String s = strings.get(0);
+```
+
+**Answer**: `true`, `1`, `42`, then `ClassCastException` on the last line.
+
+Generics are erased, so both lists have the same runtime class, `ArrayList`. The raw reference lets an `Integer` into a `List<String>` with only a compiler **warning**. The failure appears later, at the line that *reads* the value, because that is where the compiler inserted the hidden cast to `String`.
+
+---
+
+**Q64 🟡: Predict the output — TreeMap navigation and live views:**
+```java
+TreeMap<Integer, String> map = new TreeMap<>(Map.of(10, "A", 20, "B", 30, "C"));
+System.out.println(map.floorKey(25) + " " + map.higherKey(30));
+System.out.println(map.headMap(20) + " " + map.headMap(20, true));
+
+SortedMap<Integer, String> tail = map.tailMap(20);
+map.put(40, "D");
+System.out.println(tail);
+```
+
+**Answer**:
+```
+20 null
+{10=A} {10=A, 20=B}
+{20=B, 30=C, 40=D}
+```
+`floorKey` means "≤", `higherKey` means strictly ">" and returns `null` when nothing qualifies. `headMap(20)` **excludes** 20 unless you pass `true`, while `tailMap(20)` **includes** it. The result of `tailMap` is a live **view**, so the later `put(40, "D")` shows up in it.
 
 ---
 

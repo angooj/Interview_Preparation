@@ -1,6 +1,6 @@
 # 📘 Day 2 — Strings, Wrapper Classes, Enums & Inner Classes
 
-**Date**: Aug 19, 2026 | **Duration**: ~4.5 hours
+**Duration**: ~4.5 hours
 **Goal**: Master Strings (the most asked topic in Java interviews), Wrapper Classes, Enums, and Inner Classes
 
 ---
@@ -42,7 +42,7 @@
    - 4.5 Anonymous Inner Class
    - 4.6 Anonymous Class vs Lambda
    - 4.7 Inner Class Internals — Generated Files, Hidden References & Leaks
-5. [Common Mistakes & Anti-Patterns](#common-mistakes--anti-patterns)
+5. [Common Mistakes & Anti-Patterns](#5-common-mistakes--anti-patterns)
 6. [Interview Questions & Answers (55+)](#6-interview-questions--answers)
 
 ---
@@ -210,7 +210,7 @@ StringBuilder sb = new StringBuilder("Hello");
 sb.append(" World");          // "Hello World"           — add at end
 sb.insert(5, ",");            // "Hello, World"          — insert at position
 sb.replace(0, 5, "Hi");      // "Hi, World"             — replace range
-sb.delete(2, 4);              // "Hi World"              — delete range
+sb.delete(2, 3);              // "Hi World"              — delete range
 sb.reverse();                 // "dlroW iH"              — reverse
 sb.charAt(0);                 // 'd'                     — character at index
 sb.length();                  // 8                       — current length
@@ -2015,7 +2015,7 @@ list.forEach(item -> counter[0]++);        // the array CONTENTS may change
 
 ---
 
-## Common Mistakes & Anti-Patterns
+## 5. Common Mistakes & Anti-Patterns
 
 These are mistakes Java developers commonly make with Strings, Wrappers, Enums, and Inner Classes.
 
@@ -2066,7 +2066,7 @@ if (count != null) { /* use count */ }
 ```java
 String path = "a.b.c";
 // ❌ WRONG — replaceAll uses REGEX! Dot means "any character"
-path.replaceAll(".", "/");         // Returns "///" — replaces every character!
+path.replaceAll(".", "/");         // Returns "/////" — replaces every character!
 
 // ✅ CORRECT — replace() uses literal strings
 path.replace(".", "/");            // Returns "a/b/c"
@@ -2130,7 +2130,7 @@ list.sort(Comparator.comparingInt(String::length));
 
 ---
 
-## 5. Interview Questions & Answers
+## 6. Interview Questions & Answers
 
 ### Category A: String Questions (20 Questions)
 
@@ -2307,6 +2307,8 @@ This is the most elegant form of thread safety — no locks, no synchronization,
 
 **Answer**: Each `+` creates a new `StringBuilder` internally, performs the concatenation, calls `toString()`, and discards the `StringBuilder`. In a loop with N iterations, this creates N intermediate `String` objects and N `StringBuilder` objects — very wasteful.
 
+That is what Java 8 compiles to. **Java 9+** uses `invokedynamic` (`StringConcatFactory`, JEP 280) instead of an explicit `StringBuilder`, but a new `String` is still built and copied on every iteration, so the loop remains O(n²) in the text length.
+
 ```java
 // ❌ Behind the scenes for each iteration:
 // new StringBuilder(result).append(i).toString() → assigned back to result
@@ -2479,7 +2481,7 @@ String s6 = String.join("-", "A", "B", "C");
 
 ---
 
-### Category B: Wrapper Class Questions (12 Questions)
+### Category B: Wrapper Class Questions (8 Questions)
 
 ---
 
@@ -2558,7 +2560,7 @@ int count = Optional.ofNullable(map.get("key")).orElse(0); // Optional
 
 **Q25 🟡: Why can't we use primitives with generics? (e.g., `List<int>` is illegal)**
 
-**Answer**: Generics in Java work through **type erasure** — at runtime, `List<Integer>` becomes just `List<Object>`. Since primitives are NOT objects and don't extend `Object`, they can't be used as type parameters.
+**Answer**: Generics in Java work through **type erasure** — at runtime, `List<Integer>` becomes just the raw type `List`, whose elements are treated as `Object`. Since primitives are NOT objects and don't extend `Object`, they can't be used as type parameters.
 
 ```java
 List<int> list;           // ❌ Compile error
@@ -2655,10 +2657,15 @@ Key differences from regular classes:
 // enum Color extends SomeClass { }
 
 // ✅ Possible
-enum Color implements Serializable, Comparable<Color> {
+interface Printable { void print(); }
+
+enum Color implements Printable {
     RED, GREEN, BLUE;
+    public void print() { System.out.println(name()); }
 }
 ```
+
+Every enum is already `Comparable` and `Serializable` through `java.lang.Enum`, so you never need to declare those two.
 
 ---
 
@@ -2676,8 +2683,8 @@ Color c = Color.RED;        // ✅ Use the predefined constants
 **Q32 🟡: Can Enum have a constructor? If yes, what are the rules?**
 
 **Answer**: **Yes**. Rules:
-1. Constructor must be **`private`** (or package-private, but `private` is recommended)
-2. Cannot be `public` or `protected`
+1. The constructor is **always `private`** — if you write no modifier, it is implicitly `private` (not package-private)
+2. Declaring it `public` or `protected` is a compile error
 3. Constructor is called **automatically** for each enum constant
 4. Called exactly once per constant when the class is loaded
 
@@ -2818,18 +2825,18 @@ true     — equals also returns true (uses == internally)
 Status s = Status.ACTIVE;
 
 // Both are correct for enums
-s == Status.ACTIVE       // ✅ Preferred — null-safe, fast
-s.equals(Status.ACTIVE)  // ✅ Also works, but unnecessary
+boolean a = (s == Status.ACTIVE);       // ✅ Preferred — null-safe, fast
+boolean b = s.equals(Status.ACTIVE);    // ✅ Also works, but unnecessary
 
 // Bonus: == is null-safe!
-Status s = null;
-s == Status.ACTIVE        // false — no NPE
-s.equals(Status.ACTIVE)   // ❌ NPE! Calling method on null
+Status none = null;
+boolean c = (none == Status.ACTIVE);    // false — no NPE
+boolean d = none.equals(Status.ACTIVE); // ❌ NPE! Calling method on null
 ```
 
 ---
 
-### Category D: Inner Class Questions (10 Questions)
+### Category D: Inner Class Questions (9 Questions)
 
 ---
 
@@ -2883,7 +2890,7 @@ class Outer {
 }
 ```
 
-The compiler achieves this by generating synthetic accessor methods (package-private bridge methods) in the outer class.
+**How it works**: up to Java 10 the compiler generated synthetic accessor methods (`access$000`) in the outer class. Since **Java 11**, nested classes are *nestmates* (JEP 181), so the JVM allows the private access directly.
 
 ---
 
@@ -3018,7 +3025,7 @@ public class LinkedList<E> {
 }
 ```
 
-`HashMap.Entry`, `ArrayList`'s internal `Itr` (Iterator) class — these are all real-world examples of inner classes in the JDK.
+`HashMap.Node`, `ArrayList`'s internal `Itr` (Iterator) class — these are all real-world examples of inner classes in the JDK.
 
 ---
 
@@ -3082,16 +3089,20 @@ If you use a mutable object as a key and modify it after insertion, its hashcode
 
 ---
 
-**Q52 🟡: What is the difference between `String.valueOf(null)` and `null.toString()`?**
+**Q52 🟡: What is the difference between `String.valueOf(obj)` and `obj.toString()` when `obj` is null?**
 
 **Answer**:
 ```java
-String.valueOf(null);   // Returns the string "null" (handles null safely)
-String s = null;
-s.toString();           // ❌ NullPointerException!
+Object obj = null;
+String.valueOf(obj);    // ✅ Returns the string "null" (handles null safely)
+obj.toString();         // ❌ NullPointerException!
+
+String.valueOf(null);   // ❌ NullPointerException — the TRAP!
 ```
 
-`String.valueOf()` has a null check: `return (obj == null) ? "null" : obj.toString();`
+`String.valueOf(Object)` has a null check: `return (obj == null) ? "null" : obj.toString();`
+
+**The trap**: with a literal `null`, the compiler picks the most specific overload, which is `valueOf(char[])`, not `valueOf(Object)`. That version reads the array's length and throws. A cast fixes it: `String.valueOf((Object) null)` returns `"null"`.
 
 ---
 

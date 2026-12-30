@@ -6,7 +6,7 @@
 
 ---
 
-## 1. About Me 
+## 1. About Me
 
 ### Projects at Cognizant (use these for "From Your Project" examples)
 
@@ -20,7 +20,7 @@
 - **Languages**: Core Java, Java 8, Spring Boot, Spring MVC, REST API, Microservices, Git, MS SQL, PL/SQL
 - **Tools**: Postman, SSMS, Eclipse/IntelliJ
 
-### Achievements
+---
 
 ## 2. Goal
 
@@ -37,11 +37,17 @@ All files go into this folder:
 ```
 Interview_Preparation/
 ├── README.md                          ← 30-day roadmap (master plan)
+├── CONTEXT.md                         ← This file
+├── init.md                            ← Full generation guide & decision log
 ├── Java/
 │   ├── day01_java_basics_oop.md
 │   ├── day02_strings_wrappers_enums.md
 │   ├── day03_exceptions_object_class.md
-│   ├── day04_....md                   ← Future days go here
+│   ├── day04_collections_part1.md
+│   ├── day05_collections_part2_generics.md
+│   ├── day06_multithreading.md
+│   ├── day07_concurrency_api.md
+│   ├── day08_....md                   ← Future days go here
 │   └── project_story_bank.md          ← Stories mapping topics to my projects
 ```
 
@@ -66,19 +72,24 @@ The master roadmap is at: `README.md` in the repo root.
 | 5 | Collections Part 2 — More Maps (LinkedHashMap, TreeMap, ConcurrentHashMap), Queue (PriorityQueue, ArrayDeque), Generics (wildcards, bounded types, type erasure) |
 | 6 | Multithreading (Thread lifecycle, creation, synchronization, deadlock, wait/notify) |
 | 7 | Concurrency API (ExecutorService, Callable/Future, CompletableFuture, Concurrent collections, Locks, CountDownLatch, CyclicBarrier) |
-| 8 | Java 8 Features Part 1 — Lambda, Functional Interfaces, Stream API (intermediate + terminal operations) |
-| 9 | Java 8 Features Part 2 — Optional, Date/Time API, Method References, Default/Static interface methods |
-| 10 | Java 9-17 Features + Serialization + I/O |
-| 11-12 | SQL (Joins, Subqueries, Indexes, Transactions, Stored Procedures, Window Functions) |
-| 13-14 | Spring Core + Spring Boot |
-| 15-16 | Spring Data JPA + Hibernate |
-| 17-18 | REST API Design + Microservices |
-| 19-20 | DSA (Arrays, Strings, LinkedList, Stack, Queue, Trees, Sorting, Searching) |
-| 21 | Design Patterns (Singleton, Factory, Builder, Strategy, Observer, Template Method, Adapter) |
+| 8 | Java 8 Features Part 1 — Lambda, Functional Interfaces, Method References, Stream API (intermediate + terminal operations) |
+| 9 | Java 8 Features Part 2 — Optional, Date/Time API, Default/Static interface methods, Collection & Map additions |
+| 10 | Java 9-21 Features + Serialization + I/O + Reflection & Annotations |
+| 11-12 | SQL (Joins, Subqueries, CTEs, Indexes, Transactions, Stored Procedures, Window Functions) |
+| 13-14 | Spring Core + AOP, then Spring Boot + Spring MVC |
+| 15 | Spring Data JPA + Hibernate + Transactions |
+| 16 | REST API Design + Spring Security + Testing |
+| 17-18 | Microservices (Parts 1 and 2), Docker, Git, Maven |
+| 19-20 | DSA (Arrays, Strings, LinkedList, Stack, Queue, Trees, Sorting, Searching, Hashing, Graph basics) |
+| 21 | Design Patterns (all 23 GoF) |
 | 22 | System Design Basics + SOLID Principles |
-| 23-24 | HR + Behavioral Questions, STAR stories |
-| 25-28 | Mock Interviews, Revision |
-| 29-30 | Final Polish, Confidence Day |
+| 23-24 | HR + Behavioral Questions, STAR stories, Project deep dive |
+| 25-26 | Mock Interviews 1 and 2 |
+| 27-28 | Revision Days 1 and 2 |
+| 29 | Mock Interview 3 (with HR round) |
+| 30 | Confidence Day |
+
+> The daily DSA warm-up (Days 8–18) and weekly mini mocks (Days 7, 12, 18) in `README.md` are practice only — do NOT include them in the day files.
 
 ---
 
@@ -91,7 +102,7 @@ Every day file MUST follow this structure:
 ```markdown
 # 📘 Day X — [Topic Name]
 
-**Date**: [Date] | **Duration**: ~4.5 hours
+**Duration**: ~4.5 hours
 **Goal**: [One-line goal]
 
 ---
@@ -180,13 +191,13 @@ Format: `**Q1 🟢: What is...?**`
 
 | File | Status | Lines | Questions |
 |------|--------|-------|-----------|
-| `day01_java_basics_oop.md` | ✅ Done | ~3,436 | 65 |
-| `day02_strings_wrappers_enums.md` | ✅ Done | ~3,202 | 55 |
-| `day03_exceptions_object_class.md` | ✅ Done | ~3,041 | 55 |
-| `day04_collections_part1.md` | ✅ Done | ~3,025 | 65 |
-| `day05_collections_part2_generics.md` | ✅ Done | ~3,066 | 60 |
-| `day06_multithreading.md` | ✅ Done | ~3,036 | 60 |
-| `day07_concurrency_api.md` | ✅ Done | ~3,015 | 60 |
+| `day01_java_basics_oop.md` | ✅ Done | ~3,441 | 65 |
+| `day02_strings_wrappers_enums.md` | ✅ Done | ~3,213 | 55 |
+| `day03_exceptions_object_class.md` | ✅ Done | ~3,046 | 55 |
+| `day04_collections_part1.md` | ✅ Done | ~3,064 | 65 |
+| `day05_collections_part2_generics.md` | ✅ Done | ~3,146 | 64 |
+| `day06_multithreading.md` | ✅ Done | ~3,152 | 65 |
+| `day07_concurrency_api.md` | ✅ Done | ~3,142 | 65 |
 | `project_story_bank.md` | ✅ Done | ~440 | 25+ stories |
 | Day 8 onwards | ❌ Pending | — | — |
 

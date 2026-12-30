@@ -54,7 +54,7 @@
 > ```java
 > patients.sort(Comparator.comparing(Patient::getSeverity)
 >     .thenComparing(Patient::getAdmissionDate));
-> ```"
+> ```
 
 ---
 
@@ -166,8 +166,8 @@
 >
 > **N+1 Problem — Real Experience**: Initially, when loading a list of patients with their admissions, Hibernate was firing 1 query for patients + N queries for each patient's admissions. We detected this by enabling Hibernate SQL logging. I fixed it using:
 > ```java
-> @Query(\"SELECT p FROM Patient p JOIN FETCH p.admissions WHERE p.department = :dept\")
-> List<Patient> findByDepartmentWithAdmissions(@Param(\"dept\") String department);
+> @Query("SELECT p FROM Patient p JOIN FETCH p.admissions WHERE p.department = :dept")
+> List<Patient> findByDepartmentWithAdmissions(@Param("dept") String department);
 > ```
 > This reduced 101 queries (for 100 patients) to 1 query.
 >
@@ -202,7 +202,7 @@
 > public void logAuditEvent(String action, String details) {
 >     auditRepository.save(new AuditLog(action, details, LocalDateTime.now()));
 > }
-> ```"
+> ```
 
 ---
 
@@ -232,13 +232,13 @@
 **Your Story**:
 > "I have multiple examples across projects:
 >
-> **Healthcare Project**: The Patient E-Chart had a search feature that was slow (~5 seconds). I analyzed the query using the SQL Server execution plan and found a table scan on the 500K-row Patient table. The query was:
+> **Healthcare Project**: The Patient E-Chart had a search feature that was slow (~8 seconds). I analyzed the query using the SQL Server execution plan and found a table scan on the 500K-row Patient table. The query was:
 > ```sql
 > SELECT * FROM patients WHERE LOWER(name) LIKE '%john%' AND status = 'ACTIVE'
 > ```
 > **Problems found**: (1) `LOWER(name)` made the query non-sargable — it couldn't use the index on `name`. (2) `SELECT *` was returning 30+ columns when we only needed 5.
 >
-> **Fixes**: (1) Created a filtered index on `(name, status)` for active patients. (2) Changed to `SELECT patientId, name, age, department, admissionDate` — only needed columns. (3) Used full-text index for the LIKE search. Query time dropped from 5 seconds to 200ms.
+> **Fixes**: (1) Created a filtered index on `(name, status)` for active patients. (2) Changed to `SELECT patientId, name, age, department, admissionDate` — only needed columns. (3) Used full-text index for the LIKE search. Query time dropped from 8 seconds to 300ms.
 >
 > **Supply Chain Project**: A reporting stored procedure was taking 45 seconds. The execution plan showed a nested loop join on two large tables (2M+ rows each). I rewrote it to use a HASH JOIN by restructuring the query, added a composite index on `(order_date, status, warehouse_id)`, and replaced a correlated subquery with a CTE + JOIN. Processing time dropped to 2 seconds."
 
@@ -293,7 +293,7 @@
 >
 > 4. **Template Method**: Our base `Assessment` processing had common steps (validate → score → save → notify) defined in an abstract class, with subclasses overriding only the parts that differed (scoring logic, notification recipients).
 >
-> 5. **Builder**: Used Lombok's `@Builder` for constructing complex DTOs with many optional fields, like `PatientSearchRequest.builder().name(\"John\").department(\"Cardiology\").build()`.
+> 5. **Builder**: Used Lombok's `@Builder` for constructing complex DTOs with many optional fields, like `PatientSearchRequest.builder().name("John").department("Cardiology").build()`.
 >
 > 6. **Observer**: Spring's `ApplicationEventPublisher` — when a patient was admitted, we published an `AdmissionEvent` that triggered audit logging, notification sending, and bed management updates without coupling those services together."
 

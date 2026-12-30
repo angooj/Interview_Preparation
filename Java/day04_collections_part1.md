@@ -1,6 +1,6 @@
 # 📘 Day 4 — Collections Framework (Complete — Part 1: List, Set, Map & HashMap Deep Dive)
 
-**Date**: Aug 21, 2026 | **Duration**: ~5 hours
+**Duration**: ~5 hours
 **Goal**: Master the Collections Framework — the backbone of Java development and the #2 most asked topic after Strings. Today covers List, Set, Map interfaces and the legendary HashMap internals.
 
 ---
@@ -1068,7 +1068,7 @@ A `Map` stores **key-value pairs**. Each key maps to exactly one value. Keys mus
 ```java
 map.put(key, value);           // Insert or update
 map.get(key);                  // Get value for key (null if not found)
-map.getOrDefault(key, default);// Get value or default if absent
+map.getOrDefault(key, fallback); // Get value or default if absent
 map.remove(key);               // Remove entry
 map.containsKey(key);          // true if key exists
 map.containsValue(value);     // true if value exists (O(n) — scans all values)
@@ -1519,7 +1519,7 @@ m.computeIfPresent("z", (k, v) -> v * 10);   // absent → no-op, returns null
 
 m.compute("a", (k, v) -> v == null ? 1 : v + 1);   // works whether present or not
 
-m.merge("a", 5, Integer::sum);        // a = 10 + 5 = 15
+m.merge("a", 5, Integer::sum);        // a = 11 + 5 = 16
 m.merge("new", 5, Integer::sum);      // absent → just puts 5 (function NOT called)
 
 m.replaceAll((k, v) -> v * 2);        // double every value in place
@@ -1681,10 +1681,10 @@ Map<String, Patient> m = HashMap.newHashMap(100);
 
 | Feature | Fail-Fast | Fail-Safe |
 |---------|-----------|-----------|
-| **Behavior** | Throws `ConcurrentModificationException` if collection is modified during iteration | Does NOT throw exception — works on a copy/snapshot |
-| **How detected** | Uses `modCount` — checked on every `next()` call | Operates on a clone/snapshot of the collection |
+| **Behavior** | Throws `ConcurrentModificationException` if collection is modified during iteration | Does NOT throw — iterates a snapshot (`CopyOnWriteArrayList`) or tolerates changes on the live data (`ConcurrentHashMap`) |
+| **How detected** | Uses `modCount` — checked on every `next()` call | No `modCount` check |
 | **Collections** | `ArrayList`, `HashSet`, `HashMap`, `LinkedList` | `CopyOnWriteArrayList`, `ConcurrentHashMap` |
-| **Performance** | No extra memory | Uses extra memory (copy/snapshot) |
+| **Performance** | No extra memory | `CopyOnWriteArrayList` copies the array on every write; `ConcurrentHashMap` makes no copy |
 
 ```java
 // Fail-Fast example:
@@ -2507,7 +2507,11 @@ Use `Comparable` for the default sorting. Use `Comparator` when you need differe
 
 **Q10 🟡: What is a fail-safe iterator?**
 
-**Answer**: An iterator that does NOT throw `ConcurrentModificationException`. It works on a **copy or snapshot** of the collection, so modifications to the original don't affect iteration. Examples: iterators of `CopyOnWriteArrayList`, `ConcurrentHashMap`. Trade-off: may not reflect the most recent changes, and uses extra memory for the copy.
+**Answer**: An iterator that does NOT throw `ConcurrentModificationException`. There are two kinds:
+- **Snapshot** — `CopyOnWriteArrayList` iterates over the array as it was when the iterator was created. Later changes are never seen, and every write copies the whole array.
+- **Weakly consistent** — `ConcurrentHashMap` walks the **live** table without copying. It may or may not show changes made during iteration.
+
+"Fail-safe" is an informal interview term; the Javadoc only uses "snapshot" and "weakly consistent". Trade-off for both: you may not see the most recent data.
 
 ---
 
@@ -2571,9 +2575,9 @@ Growth sequence: 0 → 10 → 15 → 22 → 33 → 49 → ...
 
 ---
 
-**Q15 🟡: Why is `Stack` class considered deprecated? What to use instead?**
+**Q15 🟡: Why is the `Stack` class considered legacy? What to use instead?**
 
-**Answer**: `Stack` extends `Vector`, inheriting all of Vector's synchronized overhead and its full List API. You can call `add(index, element)` on a Stack — breaking the LIFO contract. Use `Deque<T> stack = new ArrayDeque<>()` instead. `ArrayDeque` is faster (no synchronization), correctly limits the API to `push`/`pop`/`peek`, and uses a resizable array.
+**Answer**: `Stack` is not formally `@Deprecated`, but its own Javadoc recommends `Deque`. It extends `Vector`, inheriting all of Vector's synchronized overhead and its full List API. You can call `add(index, element)` on a Stack — breaking the LIFO contract. Use `Deque<T> stack = new ArrayDeque<>()` instead. `ArrayDeque` is faster (no synchronization), correctly limits the API to `push`/`pop`/`peek`, and uses a resizable array.
 
 ---
 
@@ -2614,9 +2618,20 @@ System.out.println(list);
 
 ---
 
-**Q20 🟡: How does `Collections.unmodifiableList()` work?**
+**Q20 🟡: Predict the output — `unmodifiableList()` vs `copyOf()`:**
+```java
+List<String> original = new ArrayList<>(List.of("A", "B"));
+List<String> view = Collections.unmodifiableList(original);
+List<String> copy = List.copyOf(original);
 
-**Answer**: Wraps the original list in a read-only view. Any `add()`, `remove()`, `set()` throws `UnsupportedOperationException`. But it's NOT a copy — changes to the original list ARE visible through the wrapper. For true immutability, use `List.copyOf()` (Java 10+).
+original.add("C");
+System.out.println(view + " " + copy);
+view.add("D");
+```
+
+**Answer**: Prints `[A, B, C] [A, B]`, then throws `UnsupportedOperationException`.
+
+`Collections.unmodifiableList()` wraps the original list in a read-only **view**. `add()`, `remove()` and `set()` on it throw, but it is NOT a copy — changes to the original ARE visible through it. For true immutability, use `List.copyOf()` (Java 10+).
 
 ---
 
@@ -2658,7 +2673,7 @@ System.out.println(list);
 
 **Q25 🟡: Can we add a custom object to TreeSet without Comparable?**
 
-**Answer**: The first `add()` succeeds. The second `add()` throws `ClassCastException` because TreeSet needs to compare elements. Fix: implement `Comparable` or pass a `Comparator` to the constructor.
+**Answer**: The code compiles, but the very **first** `add()` throws `ClassCastException`. Since Java 7, `TreeMap.put()` (which backs `TreeSet`) compares the first key with itself as a type check. In Java 6 the first `add()` slipped through and the second one failed, which is why older material says "second". Fix: implement `Comparable` or pass a `Comparator` to the constructor.
 
 ---
 
@@ -2711,7 +2726,7 @@ Set<String> difference = new HashSet<>(a); difference.removeAll(b);
 
 **Q31 🟢: How does HashMap work internally?**
 
-**Answer**: HashMap stores key-value pairs in an array of buckets (default 16). For `put(key, value)`: it computes hash via `hashCode() ^ (hashCode() >>> 16)`, finds bucket index via `hash & (capacity - 1)`, stores a Node. On collision, nodes form a linked list. Java 8: list → Red-Black tree at 8 nodes. Resizes at 75% full (doubles capacity, rehashes).
+**Answer**: HashMap stores key-value pairs in an array of buckets (default 16). For `put(key, value)`: it computes hash via `hashCode() ^ (hashCode() >>> 16)`, finds bucket index via `hash & (capacity - 1)`, stores a Node. On collision, nodes form a linked list. Java 8: list → Red-Black tree at 8 nodes, provided the table has at least 64 buckets (otherwise it resizes instead). Resizes at 75% full (doubles capacity, rehashes).
 
 ---
 
@@ -2745,9 +2760,25 @@ Set<String> difference = new HashSet<>(a); difference.removeAll(b);
 
 ---
 
-**Q37 🟡: Does HashMap allow null keys?**
+**Q37 🟡: Predict the output — nulls in a HashMap:**
+```java
+Map<String, Integer> map = new HashMap<>();
+map.put(null, 1);
+map.put(null, 2);
+map.put("A", null);
 
-**Answer**: Yes, one null key (bucket 0, since `hash(null) = 0`). Multiple null values. `Hashtable` and `ConcurrentHashMap` do NOT allow nulls.
+System.out.println(map.size() + " " + map.get(null));
+System.out.println(map.containsKey("A") + " " + map.get("A") + " " + map.get("Z"));
+```
+
+**Answer**:
+```
+2 2
+true null null
+```
+HashMap allows **one** null key (bucket 0, since `hash(null) = 0`) and any number of null values. The second `put(null, 2)` overwrites the first.
+
+**The trap**: `get("A")` and `get("Z")` both return `null`, but only `"A"` is in the map. Use `containsKey()` to tell "stored as null" from "absent". `Hashtable` and `ConcurrentHashMap` do NOT allow nulls, precisely to avoid this ambiguity.
 
 ---
 
@@ -2818,7 +2849,7 @@ map.put("A", "Avocado");
 System.out.println(map.size() + " " + map.get("A"));
 ```
 
-**Answer**: `2 Avocado`. Wait — actually `map.size()` is **2**? No, **1**. Key "A" already exists, value is overwritten. Size = 1. Correction: we have `put("A", ...)` twice + `put("B", ...)` once... actually looking at the code there's no "B". So size = **1**, `get("A")` = `"Avocado"`. The second put replaces the value.
+**Answer**: `1 Avocado`. Key `"A"` already exists, so the second `put()` replaces the value instead of adding an entry. (`put()` also returns the old value, `"Apple"`.)
 
 ---
 
@@ -2834,13 +2865,13 @@ map.put(new Key(1), "One");
 System.out.println(map.get(new Key(1)));
 ```
 
-**Answer**: `null`. Without overriding `hashCode()` and `equals()`, default Object implementations (memory address) are used. The two `Key(1)` objects are different references → different hash codes → different buckets.
+**Answer**: `null`. Without overriding `hashCode()` and `equals()`, the default identity-based `Object` implementations are used. The two `Key(1)` objects are different references → different hash codes → different buckets.
 
 ---
 
 **Q48 🔴: What happens if hashCode() always returns the same value?**
 
-**Answer**: Map still works correctly (no data loss), but ALL entries go to one bucket. Performance collapses from O(1) to O(n) pre-Java 8, or O(log n) post-Java 8 (treeification).
+**Answer**: Map still works correctly (no data loss), but ALL entries go to one bucket. Performance collapses from O(1) to O(n) pre-Java 8, or O(log n) from Java 8 on (treeification). The O(log n) bound needs the keys to be `Comparable`; otherwise the tree cannot order keys with equal hashes, and a lookup may have to search the whole bin.
 
 ---
 
@@ -2880,16 +2911,24 @@ System.out.println(map.get(new Key(1)));
 
 ---
 
-**Q55 🟡: How to sort a Map by values?**
+**Q55 🟡: Predict the output — a case-insensitive TreeMap:**
+```java
+Map<String, Integer> map = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+map.put("Java", 1);
+map.put("JAVA", 2);
+map.put("go", 3);
+System.out.println(map + " " + map.size());
+System.out.println(map.containsKey("jAvA"));
+```
 
 **Answer**:
-```java
-LinkedHashMap<String, Integer> sorted = map.entrySet().stream()
-    .sorted(Map.Entry.comparingByValue())
-    .collect(Collectors.toMap(
-        Map.Entry::getKey, Map.Entry::getValue,
-        (e1, e2) -> e1, LinkedHashMap::new));
 ```
+{go=3, Java=2} 2
+true
+```
+`TreeMap` decides key equality with the **comparator**, never with `equals()`. `"Java"` and `"JAVA"` compare as `0`, so they are the same key.
+
+**The subtle part**: the second `put()` replaces the *value* but keeps the *original key*, so you see `Java=2`, not `JAVA=2`. A `HashMap` would hold three entries here.
 
 ---
 

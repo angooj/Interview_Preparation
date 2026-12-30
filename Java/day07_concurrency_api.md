@@ -1,6 +1,6 @@
 # 📘 Day 7 — Java Concurrency API (java.util.concurrent)
 
-**Date**: Aug 24, 2026 | **Duration**: ~5 hours
+**Duration**: ~5 hours
 **Goal**: Master the modern concurrency toolkit — ExecutorService, CompletableFuture, Locks, Synchronizers, and Atomic classes. This is what you use in real projects instead of raw `Thread` and `synchronized`.
 
 ---
@@ -63,7 +63,7 @@
    - 8.3 Choosing a Concurrency Model — The Decision Guide
 9. [Common Mistakes & Anti-Patterns (10)](#9-common-mistakes--anti-patterns)
    - 9.5 Concurrency Scenario Workshop
-10. [Interview Questions & Answers (60+)](#10-interview-questions--answers)
+10. [Interview Questions & Answers (65+)](#10-interview-questions--answers)
 
 ---
 
@@ -341,7 +341,7 @@ int ioBound = (int) (cores * 1.0 * (1 + 90.0 / 10.0));   // 90ms wait, 10ms comp
 > **Separate your pools by workload type.** One shared pool serving both a 200ms database call and a CPU-intensive report generation is sized wrong for both. The standard production pattern is a dedicated, individually-sized pool per concern — which also means a saturated report pool cannot starve the request-handling pool. **Bulkheading**, in resilience terminology.
 
 > [!TIP]
-> **From Your Project**: Your Healthcare `@Async` methods run on a `ThreadPoolTaskExecutor` configured in a `@Configuration` class — `setCorePoolSize`, `setMaxPoolSize`, `setQueueCapacity`, `setThreadNamePrefix`, `setRejectedExecutionHandler`. Spring's default `SimpleAsyncTaskExecutor` creates a **new thread per task** with no pooling at all, so an unconfigured `@Async` is precisely Mistake 9 from Day 6 hiding behind an annotation. Knowing that default is a genuinely valuable thing to mention.
+> **From Your Project**: Your Healthcare `@Async` methods run on a `ThreadPoolTaskExecutor` configured in a `@Configuration` class — `setCorePoolSize`, `setMaxPoolSize`, `setQueueCapacity`, `setThreadNamePrefix`, `setRejectedExecutionHandler`. Know the defaults too: **Spring Boot** auto-configures a `ThreadPoolTaskExecutor` with 8 core threads and an **unbounded** queue, so a backlog grows silently in memory. **Plain Spring** without Boot falls back to `SimpleAsyncTaskExecutor`, which creates a **new thread per task** with no pooling at all. Neither is what you want in production, which is why you configure your own.
 
 ---
 
@@ -897,7 +897,7 @@ public class NotificationService {
 | **Missing `@EnableAsync`** | The annotation is silently ignored; everything runs synchronously |
 | **Self-invocation** | Calling `this.asyncMethod()` from within the same bean bypasses the proxy — it runs synchronously |
 | **`private` / `final` methods** | Proxy-based AOP cannot intercept them; no async, no error |
-| **Default executor** | Without a configured bean, Spring Boot uses `SimpleAsyncTaskExecutor` — **a new thread per call, no pooling** |
+| **Default executor** | Without a configured bean, Spring Boot uses a `ThreadPoolTaskExecutor` with 8 core threads and an **unbounded queue**; plain Spring falls back to `SimpleAsyncTaskExecutor` — **a new thread per call, no pooling** |
 | **`void` return type** | Exceptions vanish unless you register an `AsyncUncaughtExceptionHandler` |
 | **Lost context** | `SecurityContext`, MDC and `RequestContextHolder` do not propagate without a `TaskDecorator` (§7.2) |
 
@@ -1391,7 +1391,7 @@ Thread 4: acquire() ⏳ BLOCKED (permits: 0)  │ waiting...│ acquire() ✅ (p
 **Binary Semaphore (permits = 1)**: Behaves like a mutex lock — but unlike `ReentrantLock`, it can be released by a **different thread** than the one that acquired it.
 
 > [!TIP]
-> **From Your Project**: In the Healthcare project, if the external DocuSign API has a rate limit of 10 concurrent requests, use `Semaphore(10)` to throttle outgoing calls. Even if 100 threads try to call DocuSign simultaneously, only 10 proceed — the rest wait.
+> **From Your Project**: In the Healthcare project, if the external DocuSign API allows at most 10 concurrent requests, use `Semaphore(10)` to throttle outgoing calls. Even if 100 threads try to call DocuSign simultaneously, only 10 proceed — the rest wait.
 
 ### 4.5 Phaser
 
@@ -1980,7 +1980,7 @@ public void handle(Request r) {
 ```
 
 > [!IMPORTANT]
-> **In a healthcare system, a `ThreadLocal` leak is a data-leak, not just a memory leak.** Request A sets the patient context, finishes without removing it, and request B — a different clinician, a different patient — reuses that pooled thread and inherits the stale context. This is exactly the class of bug that makes `ThreadLocal` cleanup a security requirement rather than a tidiness concern. Frameworks handle it with a filter: Spring Security's `SecurityContextPersistenceFilter` clears the context in a `finally` block for precisely this reason.
+> **In a healthcare system, a `ThreadLocal` leak is a data-leak, not just a memory leak.** Request A sets the patient context, finishes without removing it, and request B — a different clinician, a different patient — reuses that pooled thread and inherits the stale context. This is exactly the class of bug that makes `ThreadLocal` cleanup a security requirement rather than a tidiness concern. Frameworks handle it with a filter: Spring Security's `SecurityContextHolderFilter` (`SecurityContextPersistenceFilter` before Spring Security 6) clears the context in a `finally` block for precisely this reason.
 
 #### `InheritableThreadLocal`
 
@@ -2513,7 +2513,7 @@ public CompletableFuture<Response> callWithRetry(Request r, int attemptsLeft) {
 ---
 ## 10. Interview Questions & Answers
 
-### Category A: ExecutorService & Thread Pools (15 Questions)
+### Category A: ExecutorService & Thread Pools (10 Questions)
 
 ---
 
@@ -2567,7 +2567,7 @@ public CompletableFuture<Response> callWithRetry(Request r, int attemptsLeft) {
 
 **Q9 🟡: In your project, how did you use thread pools?**
 
-**Answer**: "In the Healthcare project, Spring Boot's Tomcat uses a thread pool of 200 threads for HTTP requests. For async operations, I configured a `ThreadPoolTaskExecutor` with core=10, max=20, queue=100 for `@Async` methods. For calling the DocuSign API, I used a dedicated `FixedThreadPool(5)` with a `Semaphore(10)` to respect API rate limits."
+**Answer**: "In the Healthcare project, Spring Boot's Tomcat uses a thread pool of 200 threads for HTTP requests. For async operations, I configured a `ThreadPoolTaskExecutor` with core=10, max=20, queue=100 for `@Async` methods. For calling the DocuSign API, I guarded the call with a `Semaphore(10)`, so even when all 20 async threads are busy, at most 10 calls are in flight at once."
 
 ---
 
@@ -2583,7 +2583,7 @@ scheduler.scheduleWithFixedDelay(task, 0, 10, TimeUnit.SECONDS); // 10s after ea
 
 ---
 
-### Category B: CompletableFuture (15 Questions)
+### Category B: CompletableFuture (10 Questions)
 
 ---
 
@@ -2659,7 +2659,7 @@ CompletableFuture<Result> combined = CompletableFuture.allOf(f1, f2, f3)
 
 ---
 
-### Category C: Locks & Synchronizers (15 Questions)
+### Category C: Locks & Synchronizers (10 Questions)
 
 ---
 
@@ -2747,7 +2747,7 @@ CompletableFuture<Result> combined = CompletableFuture.allOf(f1, f2, f3)
 
 **Q34 🔴: What is `LongAdder`? How is it better than `AtomicLong`?**
 
-**Answer**: `LongAdder` distributes the count across multiple cells (similar to `LongAdder`). Under high contention, threads update different cells (less CAS failures). `sum()` aggregates all cells. `AtomicLong` has all threads CAS on a single value — high contention. `LongAdder` has ~2-4x higher throughput under heavy contention. Used by `ConcurrentHashMap` for size counting.
+**Answer**: `LongAdder` distributes the count across multiple cells (one of the "striped" counters built on `Striped64`). Under high contention, threads update different cells (less CAS failures). `sum()` aggregates all cells. `AtomicLong` has all threads CAS on a single value — high contention. `LongAdder` has much higher throughput under heavy contention, at the cost of more memory and a `sum()` that is not an atomic snapshot. `ConcurrentHashMap` uses the same technique for its size counter.
 
 ---
 
@@ -2765,7 +2765,7 @@ CompletableFuture<Result> combined = CompletableFuture.allOf(f1, f2, f3)
 
 **Q37 🟡: What is work-stealing?**
 
-**Answer**: In ForkJoinPool, each thread has its own double-ended queue (deque) of tasks. When a thread finishes its tasks, it **steals** tasks from the tail of another thread's deque. This ensures all threads stay busy even when task sizes are uneven — better CPU utilization.
+**Answer**: In ForkJoinPool, each thread has its own double-ended queue (deque) of tasks. When a thread finishes its tasks, it **steals** the *oldest* task from the opposite end of another thread's deque (owners work LIFO, thieves take FIFO). This ensures all threads stay busy even when task sizes are uneven — better CPU utilization.
 
 ---
 
@@ -2808,14 +2808,17 @@ More precise than Object's single wait set.
 
 **Q43 🟡: How to implement a simple rate limiter?**
 
-**Answer**: Use `Semaphore`:
+**Answer**: First clarify which limit is meant, because they are different problems:
+
+**1. Concurrency limit** ("at most 10 calls *at the same time*") — use `Semaphore`:
 ```java
-Semaphore rateLimiter = new Semaphore(10);  // 10 permits
-rateLimiter.acquire();   // Blocks if 10 requests already in progress
+Semaphore permits = new Semaphore(10);
+permits.acquire();   // Blocks if 10 calls are already in progress
 try { callExternalAPI(); }
-finally { rateLimiter.release(); }
+finally { permits.release(); }
 ```
-For time-based rate limiting, use `ScheduledExecutorService` to refill permits.
+
+**2. Rate limit** ("at most 10 calls *per second*") — a semaphore alone is not enough: if each call takes 50ms, 10 permits still allow 200 calls per second. Use a **token bucket**: calls take a permit and never return it, and a `ScheduledExecutorService` refills the permits every second. In production, use Resilience4j's `RateLimiter` or Bucket4j instead of writing your own.
 
 ---
 
@@ -2843,7 +2846,7 @@ public class Singleton {
 
 ---
 
-### Category E: Scenario Questions (15 Questions)
+### Category E: Scenario Questions (20 Questions)
 
 ---
 
@@ -2890,13 +2893,28 @@ Future<?> f3 = pool.submit(() -> { return 3; });
 System.out.println(f3.get());
 ```
 
-**Answer**: **Deadlock (starvation).** The pool has 2 threads. `f1` and `f2` each take one thread and sleep forever. `f3` is in the queue — but no thread will ever pick it up. `f3.get()` blocks forever.
+**Answer**: **Thread starvation** — the program hangs. (It is not a deadlock: no thread is waiting for a lock in a cycle.) The pool has 2 threads. `f1` and `f2` each take one thread and sleep forever. `f3` is in the queue — but no thread will ever pick it up. `f3.get()` blocks forever.
 
 ---
 
-**Q49 🟡: Can you cancel a CompletableFuture?**
+**Q49 🟡: Predict the output — cancelling a CompletableFuture:**
+```java
+CompletableFuture<Integer> cf = CompletableFuture.supplyAsync(() -> {
+    try { Thread.sleep(300); }
+    catch (InterruptedException e) { System.out.println("interrupted"); }
+    System.out.println("task finished");
+    return 1;
+});
+Thread.sleep(100);
+System.out.println(cf.cancel(true));
+try { cf.join(); }
+catch (CancellationException e) { System.out.println("cancelled"); }
+Thread.sleep(500);
+```
 
-**Answer**: `cancel(boolean)` marks it as cancelled but does NOT interrupt the running task (unlike Future). The task continues to execute — but any dependent stages receive a `CancellationException`. CompletableFuture cancellation is cooperative, not forceful.
+**Answer**: `true`, `cancelled`, `task finished`. "interrupted" is never printed.
+
+`cancel(true)` only marks the **future** as cancelled. Unlike `FutureTask`, it does NOT interrupt the running thread; the boolean argument has no effect. The task runs to the end and its result is thrown away. Dependent stages complete with a `CompletionException` whose cause is the `CancellationException`. To really stop the work, use timeouts in the underlying client.
 
 ---
 
@@ -2926,7 +2944,7 @@ System.out.println(f3.get());
 
 **Q54 🟡: How does Spring Boot use thread pools?**
 
-**Answer**: (1) Tomcat thread pool for HTTP requests (default 200). (2) `@Async` uses a `TaskExecutor` bean (must configure or get SimpleAsyncTaskExecutor which creates unlimited threads). (3) `@Scheduled` uses `TaskScheduler`. In the Healthcare project, I configured `ThreadPoolTaskExecutor` with core=10, max=20 for async operations like DocuSign integration.
+**Answer**: (1) Tomcat thread pool for HTTP requests (default 200). (2) `@Async` uses a `TaskExecutor` bean (Boot auto-configures a `ThreadPoolTaskExecutor` with 8 core threads and an unbounded queue; plain Spring falls back to `SimpleAsyncTaskExecutor`, which creates a new thread per task). (3) `@Scheduled` uses `TaskScheduler`. In the Healthcare project, I configured `ThreadPoolTaskExecutor` with core=10, max=20 for async operations like DocuSign integration.
 
 ---
 
@@ -2938,23 +2956,29 @@ System.out.println(f3.get());
 
 **Q56 🟡: What happens to exceptions in `allOf()`?**
 
-**Answer**: `allOf()` completes when all futures complete — successfully or exceptionally. If any future fails, `allOf().join()` throws `CompletionException` wrapping the first exception. To get all exceptions, check each future individually after `allOf` completes.
+**Answer**: `allOf()` completes when all futures complete — successfully or exceptionally. If any future fails, `allOf().join()` throws `CompletionException` wrapping **one** of the exceptions — not necessarily the one that happened first. To get all exceptions, check each future individually after `allOf` completes.
 
 ---
 
 **Q57 🔴: Why does `ConcurrentHashMap` not use `ReentrantLock` in Java 8?**
 
-**Answer**: Java 8 ConcurrentHashMap uses `synchronized` on the first node of each bucket instead of ReentrantLock. Reasons: (1) `synchronized` was heavily optimized in Java 6+ (biased locking, adaptive spinning) — now as fast as ReentrantLock for uncontended cases. (2) Each ReentrantLock object costs ~32 bytes — with millions of buckets, that's significant memory overhead. (3) `synchronized` is simpler — no explicit unlock needed.
+**Answer**: Java 8 ConcurrentHashMap uses `synchronized` on the first node of each bucket instead of ReentrantLock. Reasons: (1) `synchronized` was heavily optimized in Java 6+ (thin locks, adaptive spinning, lock coarsening) — now as fast as ReentrantLock for uncontended cases. (2) Each ReentrantLock object costs ~32 bytes — with millions of buckets, that's significant memory overhead. (3) `synchronized` is simpler — no explicit unlock needed.
 
 ---
 
-**Q58 🟡: What is `CompletableFuture.completedFuture()`?**
-
-**Answer**: Creates an already-completed CompletableFuture with a given value:
+**Q58 🟡: Predict the output — `completedFuture()` and immutability of stages:**
 ```java
-CompletableFuture<String> cf = CompletableFuture.completedFuture("cached");
+CompletableFuture<Integer> f1 = CompletableFuture.completedFuture(10);
+CompletableFuture<Integer> f2 = f1.thenApply(x -> x * 2);
+CompletableFuture<Integer> f3 = f2.thenCombine(
+    CompletableFuture.completedFuture(5), Integer::sum);
+
+System.out.println(f1.join() + " " + f2.join() + " " + f3.join());
 ```
-Useful in methods that return CompletableFuture but already have the result (e.g., cache hit). Avoids unnecessary async execution.
+
+**Answer**: `10 20 25`. Every stage returns a **new** future; `thenApply` does not modify `f1`.
+
+`completedFuture(value)` creates a future that is already done. It is useful when a method must return a `CompletableFuture` but already has the result (a cache hit, for example), and it avoids an unnecessary async call.
 
 ---
 
@@ -2978,6 +3002,109 @@ pool.allowCoreThreadTimeOut(true);          // Even core threads die if idle
 **Q60 🔴: What is virtual thread (Project Loom)? How does it differ from platform threads?**
 
 **Answer**: Virtual threads (Java 21, preview in 19) are lightweight threads managed by the JVM, not the OS. You can create millions of virtual threads (each uses ~1KB) vs thousands of platform threads (each uses ~1MB stack). They simplify async programming — write blocking code that actually doesn't block the OS thread. The JVM automatically suspends/resumes virtual threads on I/O operations. Created with `Thread.ofVirtual().start(task)` or `Executors.newVirtualThreadPerTaskExecutor()`.
+
+---
+
+**Q61 🔴: Predict the output — exceptions in a CompletableFuture chain:**
+```java
+String r = CompletableFuture.<String>supplyAsync(() -> {
+        throw new IllegalStateException("boom");
+    })
+    .thenApply(v -> { System.out.println("apply"); return v.toUpperCase(); })
+    .exceptionally(e -> e.getClass().getSimpleName()
+                        + " / " + e.getCause().getClass().getSimpleName())
+    .thenApply(v -> "[" + v + "]")
+    .join();
+System.out.println(r);
+```
+
+**Answer**: `[CompletionException / IllegalStateException]`. "apply" is never printed.
+
+A failed stage makes every following `thenApply` **skip** until something handles the error. `exceptionally` turns the failure back into a normal value, so the last `thenApply` runs. The original exception arrives **wrapped** in a `CompletionException`, so use `e.getCause()` to inspect it.
+
+---
+
+**Q62 🟡: Predict the output — where did the exception go?**
+```java
+ExecutorService pool = Executors.newSingleThreadExecutor();
+Future<?> future = pool.submit(() -> { throw new IllegalStateException("boom"); });
+Thread.sleep(100);
+System.out.println("still running, done=" + future.isDone());
+try {
+    future.get();
+} catch (ExecutionException e) {
+    System.out.println(e.getCause().getMessage());
+}
+pool.shutdown();
+```
+
+**Answer**: `still running, done=true`, then `boom`. No stack trace appears before `get()`.
+
+`submit()` catches the exception and stores it in the `Future`. It surfaces only when `get()` is called, wrapped in an `ExecutionException`. If nobody calls `get()`, the failure is completely silent. `execute()` would have printed the stack trace straight away. Note that `isDone()` is `true` for failed tasks too.
+
+---
+
+**Q63 🔴: Predict the output — core, queue, max, reject:**
+```java
+ThreadPoolExecutor pool = new ThreadPoolExecutor(
+    1, 2, 60, TimeUnit.SECONDS, new ArrayBlockingQueue<>(1));
+CountDownLatch gate = new CountDownLatch(1);
+
+for (int i = 1; i <= 4; i++) {
+    try {
+        pool.execute(() -> {
+            try { gate.await(); } catch (InterruptedException e) { }
+        });
+        System.out.println("accepted " + i);
+    } catch (RejectedExecutionException e) {
+        System.out.println("rejected " + i);
+    }
+}
+System.out.println(pool.getPoolSize() + " " + pool.getQueue().size());
+gate.countDown();
+pool.shutdown();
+```
+
+**Answer**: `accepted 1`, `accepted 2`, `accepted 3`, `rejected 4`, then `2 1`.
+- Task 1 → starts the core thread
+- Task 2 → core is busy, so it goes into the **queue**
+- Task 3 → the queue is full, so a second (max) thread starts
+- Task 4 → queue full and max reached, so it is **rejected** (`AbortPolicy` is the default)
+
+Remember the order: **core → queue → max → reject**. Task 3 actually runs *before* task 2.
+
+---
+
+**Q64 🟡: Predict the output — releasing a Semaphore too often:**
+```java
+Semaphore s = new Semaphore(2);
+s.acquire();
+s.release();
+s.release();
+System.out.println(s.availablePermits());
+System.out.println(s.tryAcquire(3));
+System.out.println(s.tryAcquire());
+```
+
+**Answer**: `3`, `true`, `false`.
+
+The number in the constructor is only the **initial** count, not a maximum. A semaphore does not track who acquired what, so an extra `release()` silently creates a third permit and weakens your limit. The usual cause is calling `release()` in a `finally` block when `acquire()` never succeeded — so call `acquire()` **before** the `try`.
+
+---
+
+**Q65 🟡: Predict the output — AtomicInteger return values:**
+```java
+AtomicInteger n = new AtomicInteger(5);
+System.out.println(n.getAndIncrement());
+System.out.println(n.incrementAndGet());
+System.out.println(n.compareAndSet(6, 10));
+System.out.println(n.compareAndSet(7, 10));
+System.out.println(n.getAndAdd(5) + " " + n.get());
+```
+
+**Answer**: `5`, `7`, `false`, `true`, `10 15`.
+
+The method name tells you what is returned: `getAnd…` returns the **old** value (like `n++`), `…AndGet` returns the **new** one (like `++n`). The value is `7` when the first `compareAndSet(6, 10)` runs, so it fails and changes nothing; the second one matches and sets `10`.
 
 ---
 

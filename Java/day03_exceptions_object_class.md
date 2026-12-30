@@ -1,6 +1,6 @@
 # 📘 Day 3 — Exception Handling (Complete) + Object Class Deep Dive
 
-**Date**: Aug 20, 2026 | **Duration**: ~4.5 hours
+**Duration**: ~4.5 hours
 **Goal**: Master Exception Handling from basics to advanced (most asked topic after Strings) + Object class methods
 
 ---
@@ -43,7 +43,7 @@
    - 4.8 The `java.util.Objects` Utility Class
    - 4.9 Records — equals, hashCode and toString for Free
 5. [Common Mistakes & Anti-Patterns (10)](#5-common-mistakes--anti-patterns)
-6. [Interview Questions & Answers (60+)](#6-interview-questions--answers)
+6. [Interview Questions & Answers (55+)](#6-interview-questions--answers)
 
 ---
 
@@ -1629,7 +1629,7 @@ vip.equals(p);    // false — p NOT instanceof VIPPatient
 **What is a hashCode?** An integer value computed from an object's data, used by hash-based collections (`HashMap`, `HashSet`, `Hashtable`) to quickly locate objects.
 
 ```java
-// Default hashCode() — based on memory address (different for every object)
+// Default hashCode() — identity-based (almost always different per object; not literally the address)
 Patient p1 = new Patient("P001", "Amit");
 Patient p2 = new Patient("P001", "Amit");
 p1.hashCode();    // e.g., 123456
@@ -1696,7 +1696,7 @@ p1.equals(p2);    // true ✅
 Set<Patient> set = new HashSet<>();
 set.add(p1);
 set.contains(p2); // false! ❌ WHY?
-// p2.hashCode() differs from p1.hashCode() (default = memory address)
+// p2.hashCode() differs from p1.hashCode() (default = identity-based)
 // p2 goes to a DIFFERENT bucket → never compared with p1 using equals()
 // The set "can't find" p2 even though an equal object exists!
 
@@ -2618,14 +2618,14 @@ Use `getClass()` in `equals()` for strict type matching. Use `instanceof` when y
 **Answer**: Methods for **inter-thread communication**. Must be called inside a `synchronized` block on the lock object.
 
 - `wait()`: Thread releases the lock and sleeps until another thread calls `notify()`/`notifyAll()` on the same object
-- `notify()`: Wakes up ONE randomly chosen waiting thread
+- `notify()`: Wakes up ONE waiting thread — which one is up to the JVM
 - `notifyAll()`: Wakes up ALL waiting threads (preferred — avoids missed signals)
 
 ```java
 // Producer-Consumer pattern
 synchronized (buffer) {
     while (buffer.isFull()) {
-        buffer.wait();              // Consumer releases lock and waits
+        buffer.wait();              // Producer releases lock and waits
     }
     buffer.add(item);
     buffer.notifyAll();             // Wake up consumers
@@ -2807,7 +2807,7 @@ public static String test() {
 System.out.println(test());
 ```
 
-**Answer**: **`"finally"`**. The catch block sets the return to "catch", but the finally block's return overrides it to "finally". The `RuntimeException` is also silently swallowed — it will NOT propagate. This is why returning from finally is dangerous.
+**Answer**: **`"finally"`**. The catch block sets the return to "catch", but the finally block's return overrides it to "finally". The `RuntimeException` was already handled by the catch block, so nothing is lost here. The danger appears when the catch block **throws**: a `return` in finally would silently discard that exception too, which is why you should never return from finally.
 
 ---
 
@@ -2896,8 +2896,13 @@ This is what Spring does — wraps all checked exceptions (like `SQLException`) 
 - `throw new Exception(e)`: Creates a **new** exception wrapping the original. New stack trace starting from this point, original is the cause
 
 ```java
+// Option 1 — rethrow
 catch (IOException e) {
     throw e;                          // Same object, same stack trace
+}
+
+// Option 2 — wrap
+catch (IOException e) {
     throw new ServiceException(e);    // New object, original is getCause()
 }
 ```

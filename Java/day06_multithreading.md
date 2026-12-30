@@ -1,6 +1,6 @@
 # 📘 Day 6 — Multithreading (Thread Fundamentals, Synchronization & Inter-Thread Communication)
 
-**Date**: Aug 23, 2026 | **Duration**: ~5 hours
+**Duration**: ~5 hours
 **Goal**: Master Java multithreading from the ground up — thread creation, lifecycle, synchronization, and the classic problems (deadlock, producer-consumer). This is one of the MOST asked topics in experienced-level interviews.
 
 ---
@@ -66,7 +66,7 @@
    - 8.6 Producer-Consumer — Three Implementations Compared
    - 8.7 Thread-Safety Scenario Workshop
 9. [Common Mistakes & Anti-Patterns (10)](#9-common-mistakes--anti-patterns)
-10. [Interview Questions & Answers (60+)](#10-interview-questions--answers)
+10. [Interview Questions & Answers (65+)](#10-interview-questions--answers)
 
 ---
 
@@ -225,7 +225,7 @@ When the OS switches Core 1 from Thread A to Thread B:
 |-----------|-----------|
 | L1 cache read | ~1 ns |
 | Main memory read | ~100 ns |
-| Uncontended `synchronized` (biased) | ~1 ns |
+| Uncontended `synchronized` (biased, Java 8/11 only) | ~1 ns |
 | Uncontended `synchronized` (thin, one CAS) | ~20 ns |
 | **Context switch** | **~1,000–10,000 ns** |
 | Thread creation | ~50,000–100,000 ns |
@@ -1084,11 +1084,12 @@ The **mark word** is reused for several purposes depending on the last two bits:
 ┌──────────────┐  the waiter is PARKED by the OS. A context switch costs
 │ FAT (monitor)│  1–10 microseconds — thousands of times a spin.
 └──────────────┘
-     Inflation is ONE-WAY: a fat lock does not deflate back.
+     A fat lock stays fat while it is in use. HotSpot deflates idle
+     monitors later, in the background, not at unlock time.
 ```
 
 > [!IMPORTANT]
-> **This is why "`synchronized` is slow" is outdated advice.** An uncontended `synchronized` block in modern HotSpot costs close to nothing — biased locking eliminated the atomic operation entirely, and thin locking costs a single CAS. The expense appears only under genuine contention, when the lock inflates and threads start parking. The practical lesson is the one from §6.6: keep critical sections short so locks never inflate.
+> **This is why "`synchronized` is slow" is outdated advice.** An uncontended `synchronized` block in modern HotSpot costs close to nothing — thin locking costs a single CAS (and on Java 8/11, biased locking removed even that). The expense appears only under genuine contention, when the lock inflates and threads start parking. The practical lesson is the one from §6.6: keep critical sections short so locks never inflate.
 
 > [!NOTE]
 > **Biased locking was disabled by default in Java 15 and removed in Java 18** (JEP 374). The rationale: it complicated the VM significantly, and the workloads it helped — heavily single-threaded use of synchronized legacy collections like `Vector` and `Hashtable` — are far less common now. On Java 8 and 11, which is where most service-based-company codebases live, it is still active. Being able to say *which* Java version you are talking about is itself a mark of depth.
@@ -1175,6 +1176,9 @@ sets running = false ─────────►  running = false  ◄──�
 (bypasses CPU cache)              (single source            (bypasses CPU cache)
                                    of truth)
 ```
+
+> [!NOTE]
+> **"Goes to main memory" is a teaching model, not literally what the CPU does.** Real CPUs keep their caches coherent in hardware. What `volatile` really guarantees is defined by the Java Memory Model: a write *happens-before* every later read of the same variable, and neither the JIT nor the CPU may reorder around it or keep the value in a register. In an interview, give the simple picture first, then say "formally, it is a happens-before guarantee".
 
 ### 6.3 volatile vs synchronized
 
@@ -2627,7 +2631,7 @@ while (!Thread.currentThread().isInterrupted()) {
     // do work
 }
 ```
-Never use deprecated `Thread.stop()` or `Thread.suspend()` — they can corrupt shared data by releasing locks unexpectedly.
+Never use the deprecated `Thread.stop()` or `Thread.suspend()`. `stop()` releases all locks at an arbitrary point, leaving shared data half-updated. `suspend()` does the opposite: it keeps holding its locks while suspended, which easily causes deadlock. Since JDK 20 both just throw `UnsupportedOperationException`, and `suspend()` was removed entirely in JDK 23.
 
 ---
 
@@ -2773,13 +2777,13 @@ ThreadLocal<SimpleDateFormat> dateFormat = ThreadLocal.withInitial(
 
 **Q31 🟡: What is the volatile keyword?**
 
-**Answer**: `volatile` ensures **visibility** of a variable across threads. Every write goes directly to main memory; every read comes from main memory (bypasses CPU cache). It does NOT provide atomicity — `volatile int count; count++` is still not thread-safe.
+**Answer**: `volatile` ensures **visibility** of a variable across threads. A write by one thread is guaranteed to be seen by every later read in other threads (the usual picture: reads and writes go to main memory). It also prevents **reordering** around the access, which is why double-checked locking needs it. It does NOT provide atomicity — `volatile int count; count++` is still not thread-safe.
 
 ---
 
 **Q32 🟡: What is the difference between volatile and synchronized?**
 
-**Answer**: `volatile` provides visibility only — no mutual exclusion, no atomicity for compound operations, no blocking. `synchronized` provides visibility + atomicity + mutual exclusion, but threads may block waiting for the lock. Use `volatile` for simple flags; `synchronized` for read-modify-write operations.
+**Answer**: `volatile` provides visibility and ordering — no mutual exclusion, no atomicity for compound operations, no blocking. `synchronized` provides visibility + atomicity + mutual exclusion, but threads may block waiting for the lock. Use `volatile` for simple flags; `synchronized` for read-modify-write operations.
 
 ---
 
@@ -2863,7 +2867,7 @@ new Thread(() -> {
 }).start();
 ```
 
-**Answer**: `B` then `A`. Thread 1 calls `wait()` — releases lock and waits. Thread 2 acquires lock, prints "B", calls `notify()`, then releases lock (exits synchronized). Thread 1 then re-acquires lock and prints "A".
+**Answer**: `B` then `A`. Thread 1 calls `wait()` — releases lock and waits. Thread 2 acquires the lock and calls `notify()`, which wakes Thread 1 but does **not** release the lock. Thread 2 therefore still prints "B" first and releases the lock only when it exits the `synchronized` block. Thread 1 then re-acquires the lock and prints "A".
 
 ---
 
@@ -2879,7 +2883,7 @@ new Thread(() -> {
 
 ---
 
-### Category D: Tricky & Scenario Questions (15 Questions)
+### Category D: Tricky & Scenario Questions (20 Questions)
 
 ---
 
@@ -2913,9 +2917,19 @@ new Thread(() -> {
 
 ---
 
-**Q51 🟡: What happens if we don't call `start()` and directly pass a Runnable to a thread pool?**
+**Q51 🟡: Predict the output — run(), start() and the final state:**
+```java
+Thread t = new Thread(() ->
+    System.out.println(Thread.currentThread().getName()), "worker");
+t.run();
+t.start();
+t.join();
+System.out.println(t.getState());
+```
 
-**Answer**: When using `ExecutorService.submit(runnable)`, you should NOT call `start()`. The thread pool manages thread creation and execution. Calling `start()` on a manually created thread AND submitting to a pool would create confusion. With pools, just submit the Runnable/Callable.
+**Answer**: `main`, `worker`, `TERMINATED`.
+
+`t.run()` is an ordinary method call, so it executes on the **main** thread even though the `Thread` object is named "worker". It also does not change the thread's state, which is why `start()` is still legal afterwards. Only `start()` creates the new thread, and after `join()` returns it is `TERMINATED`.
 
 ---
 
@@ -2937,7 +2951,7 @@ t.start();
 System.out.println("Main done");
 ```
 
-**Answer**: **Unpredictable.** Since `t` is a daemon thread, when the main thread finishes (prints "Main done" and exits), the JVM may terminate before the child thread prints all 5 lines. You might see "Main done" followed by 0-5 "Child:" lines, or even just "Main done".
+**Answer**: **Unpredictable.** Since `t` is a daemon thread, when the main thread finishes (prints "Main done" and exits), the JVM may terminate before the child thread prints all 5 lines. You might see anywhere from 0 to 5 "Child:" lines, and they can appear before or after "Main done". Add `t.join()` before the last line if you need all five.
 
 ---
 
@@ -3000,6 +3014,108 @@ thread.setUncaughtExceptionHandler((t, e) -> {
 **Q60 🔴: What is false sharing? How does it affect performance?**
 
 **Answer**: When two threads modify different variables that reside on the **same CPU cache line** (typically 64 bytes), the CPU invalidates the entire cache line for both threads — even though they're not sharing data. This causes unnecessary cache misses and severely degrades performance. Fix: add padding (`@Contended` annotation in Java 8+) or space out variables. This is why `LongAdder` (used by ConcurrentHashMap's size counter) distributes counters across different cache lines.
+
+---
+
+**Q61 🔴: Predict the output — the interrupt flag:**
+```java
+Thread.currentThread().interrupt();
+System.out.println(Thread.currentThread().isInterrupted());
+System.out.println(Thread.interrupted());
+System.out.println(Thread.interrupted());
+
+Thread.currentThread().interrupt();
+try {
+    Thread.sleep(1000);
+} catch (InterruptedException e) {
+    System.out.println("caught " + Thread.currentThread().isInterrupted());
+}
+```
+
+**Answer**: `true`, `true`, `false`, `caught false`.
+- `isInterrupted()` only **reads** the flag
+- The static `Thread.interrupted()` reads **and clears** it, so the second call returns `false`
+- `sleep()` with the flag already set throws immediately, without sleeping, and throwing `InterruptedException` **clears** the flag. That is why you must call `Thread.currentThread().interrupt()` in the catch block if callers still need to know
+
+---
+
+**Q62 🟡: Predict the output — which state is the thread in?**
+```java
+Object lock = new Object();
+Thread t = new Thread(() -> {
+    synchronized (lock) { System.out.println("in"); }
+});
+
+synchronized (lock) {
+    t.start();
+    Thread.sleep(100);
+    System.out.println(t.getState());
+}
+t.join();
+System.out.println(t.getState());
+```
+
+**Answer**: `BLOCKED`, `in`, `TERMINATED`.
+
+The main thread holds the lock while it sleeps (`sleep()` does **not** release locks), so `t` is stuck trying to *enter* the `synchronized` block. That is `BLOCKED`. It would be `WAITING` only if it had called `wait()`, `join()` or `park()`.
+
+---
+
+**Q63 🟡: Predict — does this deadlock?**
+```java
+class Task {
+    synchronized void outer() { System.out.println("outer"); inner(); }
+    synchronized void inner() { System.out.println("inner"); }
+}
+new Task().outer();
+```
+
+**Answer**: No. It prints `outer`, then `inner`.
+
+Intrinsic locks are **reentrant**: a thread that already owns the monitor can enter again, and the JVM just increments a hold count. The lock is released when the count returns to zero. Without reentrancy, any synchronized method calling another on the same object would deadlock with itself.
+
+---
+
+**Q64 🟡: Predict the output — catching an exception from another thread:**
+```java
+Thread t = new Thread(() -> { throw new RuntimeException("boom"); });
+t.setUncaughtExceptionHandler((th, e) ->
+    System.out.println("handler: " + e.getMessage()));
+try {
+    t.start();
+    t.join();
+} catch (RuntimeException e) {
+    System.out.println("caught");
+}
+System.out.println("main done");
+```
+
+**Answer**: `handler: boom`, then `main done`. "caught" is never printed.
+
+An exception belongs to the thread that threw it and unwinds only **that** thread's stack. The `try-catch` in main surrounds `start()`, not the code inside `run()`, and `join()` does not rethrow anything. To get an exception back in the caller, use `Future.get()` (Day 7).
+
+---
+
+**Q65 🟡: Predict the output — ThreadLocal isolation:**
+```java
+ThreadLocal<String> user = ThreadLocal.withInitial(() -> "none");
+user.set("main-user");
+
+Thread t = new Thread(() -> {
+    System.out.println(user.get());
+    user.set("worker-user");
+});
+t.start();
+t.join();
+
+System.out.println(user.get());
+user.remove();
+System.out.println(user.get());
+```
+
+**Answer**: `none`, `main-user`, `none`.
+
+Each thread has its **own** copy. The worker never sees "main-user"; it gets the initial value, and its `set()` does not affect main. After `remove()`, the next `get()` runs the initializer again.
 
 ---
 

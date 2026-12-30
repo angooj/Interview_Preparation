@@ -6,26 +6,15 @@
 > **HOW TO USE**: Attach this file at the start of any new conversation and say:
 > "Read this init.md file and generate Day X material."
 >
-> **Last Updated**: Sep 12, 2026
 
 ---
 
 ## PART 1: WHO AM I (User Profile)
 
-### Personal Details
-
-### Education
-
-### Current Role
-
-
 ### Technical Skills
 - **Primary**: Core Java, Java 8, Spring Boot, Spring MVC, REST API, Microservices
 - **Database**: MS SQL Server, PL/SQL
 - **Tools**: Git, Postman, Eclipse/IntelliJ, SSMS
-
-
-### Links
 
 ---
 
@@ -87,7 +76,7 @@ These projects are referenced throughout the study materials in "From Your Proje
 
 ## PART 4: ALL AGREEMENTS & DECISIONS (Conversation History)
 
-### Conversation 1: Initial Request (Aug 18, 2026)
+### Conversation 1: Initial Request
 - User shared resume and asked for a 30-day interview roadmap for service-based companies
 - AI created `interview_roadmap.md` with day-wise breakdown
 
@@ -159,7 +148,7 @@ These projects are referenced throughout the study materials in "From Your Proje
 ```markdown
 # 📘 Day X — [Topic Name]
 
-**Date**: [Date] | **Duration**: ~4.5 hours
+**Duration**: ~4.5 hours
 **Goal**: [One-line goal]
 
 ---
@@ -227,7 +216,7 @@ Every question title MUST have exactly one label:
 - **Position**: ALWAYS the section right BEFORE Interview Questions
 - **Minimum**: 8 mistakes per day
 - **Format per mistake**:
-  ```markdown
+  ````markdown
   ### Mistake N: [Descriptive Title]
   ```java
   // ❌ BAD — [why it's bad]
@@ -236,7 +225,7 @@ Every question title MUST have exactly one label:
   // ✅ CORRECT — [why it's correct]
   [good code]
   ```
-  ```
+  ````
 - **Focus**: Real bugs developers make in production, not theoretical
 
 ### Quality Standards
@@ -259,58 +248,60 @@ Every question title MUST have exactly one label:
 
 ### Week 1: Core Java Fundamentals
 
-| Day | Date | Topics | Status |
-|-----|------|--------|--------|
-| 1 | Aug 18 | **Java Basics + OOP**: JDK/JRE/JVM, Data Types, Operators, Control Flow, Arrays, Packages, Encapsulation, Inheritance, Polymorphism, Abstraction, Object Class, Relationships (IS-A/HAS-A), Keywords (this/super/static/final), Constructors, Memory Model (Stack vs Heap) | ✅ Done |
-| 2 | Aug 19 | **Strings, Wrappers, Enums, Inner Classes**: String Pool, immutability (5 reasons), StringBuilder/StringBuffer, all methods, Wrapper autoboxing/Integer Cache, Enum advanced (constructors/methods/abstract/singleton), Inner Classes (all 4 types) | ✅ Done |
-| 3 | Aug 20 | **Exception Handling + Object Class**: Throwable hierarchy, Error vs Exception, checked vs unchecked, try-catch-finally (6 scenarios), throw vs throws, exception propagation, multi-catch, try-with-resources (AutoCloseable, suppressed exceptions), exception chaining, custom exceptions, best practices (12 rules), Object class all 11 methods, equals/hashCode contract, clone (shallow vs deep) | ✅ Done |
-| 4 | Aug 21 | **Collections Part 1**: Collection/Map hierarchy, ArrayList internals (50% growth), LinkedList internals (doubly-linked), Vector/Stack (legacy), CopyOnWriteArrayList, HashSet (backed by HashMap), LinkedHashSet, TreeSet/NavigableSet, EnumSet (bit vector), **HashMap deep dive** (buckets, hash function, put/get flow, collision, treeification, rehashing), fail-fast vs fail-safe, Comparable vs Comparator | ✅ Done |
-| 5 | Aug 22 | **Collections Part 2 + Generics**: LinkedHashMap (LRU), TreeMap, ConcurrentHashMap (Java 7 segments vs Java 8 CAS), Hashtable, WeakHashMap, IdentityHashMap, EnumMap, PriorityQueue (min-heap), ArrayDeque (stack/queue), Generics (wildcards `? extends`/`? super`, type erasure, bounded types, PECS) | ✅ Done |
-| 6 | Aug 23 | **Multithreading**: Thread vs Runnable, thread lifecycle (6 states), start() vs run(), sleep/join/yield, thread priority, daemon threads, synchronized (method/block), volatile, deadlock/livelock/starvation, wait/notify/notifyAll, producer-consumer | ✅ Done |
-| 7 | Aug 24 | **Concurrency API**: ExecutorService, ThreadPoolExecutor (core/max/queue), Callable vs Runnable, Future, CompletableFuture (supplyAsync/thenApply/thenCombine/allOf), CountDownLatch, CyclicBarrier, Semaphore, ReentrantLock, ReadWriteLock, Phaser, ConcurrentHashMap, CopyOnWriteArrayList, BlockingQueue, Atomic classes | ✅ Done |
+| Day | Topics | Status |
+|-----|--------|--------|
+| 1 | **Java Basics + OOP**: JDK/JRE/JVM, Data Types, Operators, Control Flow, Arrays, Packages, Encapsulation, Inheritance, Polymorphism, Abstraction, Object Class, Relationships (IS-A/HAS-A), Keywords (this/super/static/final), Constructors, Memory Model (Stack vs Heap), JVM architecture & GC basics | ✅ Done |
+| 2 | **Strings, Wrappers, Enums, Inner Classes**: String Pool, immutability (5 reasons), StringBuilder/StringBuffer, all methods, Wrapper autoboxing/Integer Cache, Enum advanced (constructors/methods/abstract/singleton), Inner Classes (all 4 types) | ✅ Done |
+| 3 | **Exception Handling + Object Class**: Throwable hierarchy, Error vs Exception, checked vs unchecked, try-catch-finally (6 scenarios), throw vs throws, exception propagation, multi-catch, try-with-resources (AutoCloseable, suppressed exceptions), exception chaining, custom exceptions, best practices (12 rules), Object class all 11 methods, equals/hashCode contract, clone (shallow vs deep) | ✅ Done |
+| 4 | **Collections Part 1**: Collection/Map hierarchy, ArrayList internals (50% growth), LinkedList internals (doubly-linked), Vector/Stack (legacy), CopyOnWriteArrayList, HashSet (backed by HashMap), LinkedHashSet, TreeSet/NavigableSet, EnumSet (bit vector), **HashMap deep dive** (buckets, hash function, put/get flow, collision, treeification, rehashing), fail-fast vs fail-safe, Comparable vs Comparator | ✅ Done |
+| 5 | **Collections Part 2 + Generics**: LinkedHashMap (LRU), TreeMap, ConcurrentHashMap (Java 7 segments vs Java 8 CAS), Hashtable, WeakHashMap, IdentityHashMap, EnumMap, PriorityQueue (min-heap), ArrayDeque (stack/queue), Generics (wildcards `? extends`/`? super`, type erasure, bounded types, PECS) | ✅ Done |
+| 6 | **Multithreading**: Thread vs Runnable, thread lifecycle (6 states), start() vs run(), sleep/join/yield, thread priority, daemon threads, synchronized (method/block), volatile, deadlock/livelock/starvation, wait/notify/notifyAll, producer-consumer, Java Memory Model (happens-before) | ✅ Done |
+| 7 | **Concurrency API**: ExecutorService, ThreadPoolExecutor (core/max/queue), Callable vs Runnable, Future, CompletableFuture (supplyAsync/thenApply/thenCombine/allOf), CountDownLatch, CyclicBarrier, Semaphore, ReentrantLock, ReadWriteLock, Phaser, ConcurrentHashMap, CopyOnWriteArrayList, BlockingQueue, Atomic classes | ✅ Done |
 
-### Week 2: Java 8+ Features & SQL
+### Week 2: Java 8+ Features & SQL (Days 8–12)
 
-| Day | Date | Topics | Status |
-|-----|------|--------|--------|
-| 8 | Aug 25 | **Java 8 Part 1 — Lambda & Streams**: Lambda syntax, functional interfaces (Predicate, Function, Consumer, Supplier, BiFunction), @FunctionalInterface, method references (4 types), Stream API (creation, intermediate ops: filter/map/flatMap/sorted/distinct/peek, terminal ops: collect/forEach/reduce/count/findFirst/findAny/anyMatch/allMatch), Collectors (toList/toSet/toMap/groupingBy/partitioningBy/joining/counting/summarizing) | ❌ Pending |
-| 9 | Aug 26 | **Java 8 Part 2**: Optional (of/ofNullable/empty, map/flatMap/orElse/orElseGet/orElseThrow, isPresent/ifPresent), Date/Time API (LocalDate/LocalTime/LocalDateTime/ZonedDateTime/Instant/Duration/Period), default methods in interface, static methods in interface, forEach/removeIf/replaceAll, Comparator.comparing/thenComparing, Map.compute/merge/putIfAbsent | ❌ Pending |
-| 10 | Aug 27 | **Java 9-17 Features + Serialization + I/O**: Java 9 (modules, private interface methods, try-with-resources enhancement, List/Set/Map.of()), Java 10 (var), Java 11 (String methods, Files.readString), Java 14 (switch expressions, records preview), Java 16 (records, instanceof pattern matching), Java 17 (sealed classes), Serialization (Serializable, serialVersionUID, transient, Externalizable), I/O (File, BufferedReader/Writer, FileInputStream/OutputStream, NIO Path/Files) | ❌ Pending |
-| 11 | Aug 28 | **SQL Part 1**: SELECT, WHERE, ORDER BY, GROUP BY, HAVING, DISTINCT, LIKE, IN, BETWEEN, IS NULL, Aliases, Joins (INNER, LEFT, RIGHT, FULL OUTER, CROSS, SELF), Subqueries (correlated vs non-correlated), EXISTS vs IN, UNION vs UNION ALL | ❌ Pending |
-| 12 | Aug 29 | **SQL Part 2**: Indexes (clustered vs non-clustered, composite, covering), Transactions (ACID, isolation levels), Stored Procedures, Functions, Triggers, Views, CTEs, Window Functions (ROW_NUMBER, RANK, DENSE_RANK, LAG, LEAD, PARTITION BY), Normalization (1NF-3NF, BCNF), Denormalization, Query optimization (execution plans, sargable queries) | ❌ Pending |
+| Day | Topics | Status |
+|-----|--------|--------|
+| 8 | **Java 8 Part 1 — Lambda & Streams**: Lambda syntax, functional interfaces (Predicate, Function, Consumer, Supplier, BiFunction), @FunctionalInterface, method references (4 types), Stream API (creation, intermediate ops: filter/map/flatMap/sorted/distinct/peek, terminal ops: collect/forEach/reduce/count/findFirst/findAny/anyMatch/allMatch), Collectors (toList/toSet/toMap/groupingBy/partitioningBy/joining/counting/summarizing) | ❌ Pending |
+| 9 | **Java 8 Part 2**: Optional (of/ofNullable/empty, map/flatMap/orElse/orElseGet/orElseThrow, isPresent/ifPresent), Date/Time API (LocalDate/LocalTime/LocalDateTime/ZonedDateTime/Instant/Duration/Period), default methods in interface, static methods in interface, forEach/removeIf/replaceAll, Comparator.comparing/thenComparing, Map.compute/merge/putIfAbsent | ❌ Pending |
+| 10 | **Java 9-21 Features + Serialization + I/O + Reflection**: Java 9 (modules, private interface methods, try-with-resources enhancement, List/Set/Map.of()), Java 10 (var), Java 11 (String methods, Files.readString), Java 14 (switch expressions, records preview), Java 16 (records, instanceof pattern matching), Java 17 (sealed classes), Java 21 (switch patterns, record patterns, sequenced collections), Serialization (Serializable, serialVersionUID, transient, Externalizable), I/O (File, BufferedReader/Writer, FileInputStream/OutputStream, NIO Path/Files), Reflection API & Annotations (Class.forName, invoke, setAccessible, meta-annotations, custom annotations), Reference types (Soft/Weak/Phantom) | ❌ Pending |
+| 11 | **SQL Part 1**: DDL/DML/DCL/TCL, SELECT, WHERE, ORDER BY, GROUP BY, HAVING, DISTINCT, LIKE, IN, BETWEEN, IS NULL, Aliases, Joins (INNER, LEFT, RIGHT, FULL OUTER, CROSS, SELF), Subqueries (correlated vs non-correlated), EXISTS vs IN, UNION vs UNION ALL | ❌ Pending |
+| 12 | **SQL Part 2**: Indexes (clustered vs non-clustered, composite, covering), Transactions (ACID, isolation levels), Stored Procedures, Functions, Triggers, Views, CTEs, CASE, Temp tables, MERGE, PIVOT, Window Functions (ROW_NUMBER, RANK, DENSE_RANK, LAG, LEAD, PARTITION BY), Normalization (1NF-3NF, BCNF), Denormalization, Query optimization (execution plans, sargable queries) | ❌ Pending |
+
+> **Daily DSA warm-up (Days 8–18)** and the **weekly mini mocks (Days 7, 12, 18)** are in `README.md`. They are practice only — do NOT include them in the day files.
 
 ### Week 3: Spring Ecosystem & Microservices
 
-| Day | Date | Topics | Status |
-|-----|------|--------|--------|
-| 13 | Aug 30 | **Spring Core**: IoC/DI (constructor/setter/field injection), ApplicationContext, Bean lifecycle, Bean scopes (singleton/prototype/request/session), @Component/@Service/@Repository/@Controller, @Autowired, @Qualifier, @Primary, @Configuration/@Bean, @Value, @PropertySource, profiles, AOP basics (aspect/advice/pointcut/joinpoint) | ❌ Pending |
-| 14 | Aug 31 | **Spring Boot**: Auto-configuration, starter dependencies, application.properties/yml, embedded server, @SpringBootApplication, @RestController vs @Controller, @RequestMapping/@GetMapping/@PostMapping, @RequestBody/@ResponseBody, @PathVariable/@RequestParam, ResponseEntity, @Valid + validation annotations, exception handling (@ControllerAdvice/@ExceptionHandler), actuator, DevTools | ❌ Pending |
-| 15 | Sep 1 | **Spring Data JPA + Hibernate**: ORM concept, JPA vs Hibernate, Entity mapping (@Entity/@Table/@Id/@GeneratedValue/@Column), relationships (@OneToOne/@OneToMany/@ManyToOne/@ManyToMany), cascade types, fetch types (LAZY vs EAGER), N+1 problem + solutions, JPQL vs native query, @Query, derived query methods, pagination (Pageable), auditing (@CreatedDate/@LastModifiedDate), @Transactional (propagation, isolation, rollback), caching (first-level/second-level) | ❌ Pending |
-| 16 | Sep 2 | **REST API Design + Spring Security basics**: REST principles (stateless, resource-based, HTTP methods, status codes), REST best practices (naming, versioning, pagination, HATEOAS), Spring Security (authentication vs authorization, filters, JWT flow, @PreAuthorize, CORS) | ❌ Pending |
-| 17 | Sep 3 | **Microservices Part 1**: Monolith vs Microservices, 12-factor app, service discovery (Eureka), API Gateway (Spring Cloud Gateway), load balancing (Ribbon), circuit breaker (Resilience4j), config server, inter-service communication (RestTemplate/WebClient/Feign) | ❌ Pending |
-| 18 | Sep 4 | **Microservices Part 2**: Saga pattern, CQRS, event sourcing, distributed transactions, messaging (Kafka/RabbitMQ basics), distributed tracing (Sleuth/Zipkin), centralized logging (ELK), containerization (Docker basics), orchestration (Kubernetes basics), health checks | ❌ Pending |
+| Day | Topics | Status |
+|-----|--------|--------|
+| 13 | **Spring Core**: IoC/DI (constructor/setter/field injection), ApplicationContext, Bean lifecycle, Bean scopes (singleton/prototype/request/session), @Component/@Service/@Repository/@Controller, @Autowired, @Qualifier, @Primary, @Configuration/@Bean, @Value, @PropertySource, profiles, AOP basics (aspect/advice/pointcut/joinpoint) | ❌ Pending |
+| 14 | **Spring Boot + Spring MVC**: Auto-configuration, starter dependencies, application.properties/yml, embedded server, @SpringBootApplication, @RestController vs @Controller, @RequestMapping/@GetMapping/@PostMapping, @RequestBody/@ResponseBody, @PathVariable/@RequestParam, ResponseEntity, @Valid + validation annotations, exception handling (@ControllerAdvice/@ExceptionHandler), actuator, DevTools, DispatcherServlet flow, filters vs interceptors | ❌ Pending |
+| 15 | **Spring Data JPA + Hibernate**: ORM concept, JPA vs Hibernate, Entity mapping (@Entity/@Table/@Id/@GeneratedValue/@Column), relationships (@OneToOne/@OneToMany/@ManyToOne/@ManyToMany), cascade types, fetch types (LAZY vs EAGER), N+1 problem + solutions, JPQL vs native query, @Query, derived query methods, pagination (Pageable), auditing (@CreatedDate/@LastModifiedDate), @Transactional (propagation, isolation, rollback), caching (first-level/second-level) | ❌ Pending |
+| 16 | **REST API Design + Spring Security + Testing**: REST principles (stateless, resource-based, HTTP methods, status codes), REST best practices (naming, versioning, pagination, HATEOAS), Spring Security (authentication vs authorization, filters, JWT flow, @PreAuthorize, CORS), Testing (JUnit 5, Mockito, MockMvc), Caching, Scheduling, @Async, Logging, Swagger, Postman | ❌ Pending |
+| 17 | **Microservices Part 1**: Monolith vs Microservices, 12-factor app, service discovery (Eureka), API Gateway (Spring Cloud Gateway), load balancing (Spring Cloud LoadBalancer), circuit breaker (Resilience4j), config server, inter-service communication (RestTemplate/RestClient/WebClient/Feign), Maven | ❌ Pending |
+| 18 | **Microservices Part 2**: Saga pattern, CQRS, event sourcing, distributed transactions, messaging (Kafka/RabbitMQ basics), distributed tracing (Micrometer Tracing/Zipkin), centralized logging (ELK), containerization (Docker basics), orchestration (Kubernetes basics), health checks, CI/CD, Git | ❌ Pending |
 
 ### Week 4: DSA, Design Patterns, System Design, HR
 
-| Day | Date | Topics | Status |
-|-----|------|--------|--------|
-| 19 | Sep 5 | **DSA Part 1**: Arrays (two pointer, sliding window, kadane's), Strings (reverse, palindrome, anagram, duplicate chars, permutations), Linked List (reverse, detect cycle, merge two sorted, find middle), Stack (balanced parentheses, next greater element, min stack) | ❌ Pending |
-| 20 | Sep 6 | **DSA Part 2**: Queue, Trees (BST, inorder/preorder/postorder, BFS/DFS, height, LCA), Sorting (bubble/selection/insertion/merge/quick — know time/space complexity), Searching (binary search variations), Hashing, basic graph concepts, Big-O notation | ❌ Pending |
-| 21 | Sep 7 | **Design Patterns**: Singleton (eager/lazy/double-checked/enum), Factory, Abstract Factory, Builder, Prototype, Adapter, Decorator, Proxy, Strategy, Observer, Template Method, Facade, Command, Iterator, MVC — with real project examples | ❌ Pending |
-| 22 | Sep 8 | **System Design Basics + SOLID**: SOLID principles (with Healthcare project examples for each), DRY/KISS/YAGNI, system design basics (load balancer, CDN, caching layers, database sharding, horizontal vs vertical scaling, CAP theorem, rate limiting), design a URL shortener / parking lot (basic level) | ❌ Pending |
-| 23 | Sep 9 | **HR + Behavioral Part 1**: Self-introduction (2-minute script), "Tell me about yourself", "Why are you leaving?", "Where do you see yourself in 5 years?", "What are your strengths/weaknesses?", "Why should we hire you?", salary negotiation, notice period | ❌ Pending |
-| 24 | Sep 10 | **HR + Behavioral Part 2**: STAR stories (Situation-Task-Action-Result) for: technical challenge, tight deadline, team conflict, mentoring, mistake & learning, greatest achievement, leadership, handling pressure | ❌ Pending |
+| Day | Topics | Status |
+|-----|--------|--------|
+| 19 | **DSA Part 1**: Arrays (two pointer, sliding window, kadane's), Strings (reverse, palindrome, anagram, duplicate chars, permutations), Linked List (reverse, detect cycle, merge two sorted, find middle), Stack (balanced parentheses, next greater element, min stack). Stretch: recursion & backtracking, bit manipulation | ❌ Pending |
+| 20 | **DSA Part 2**: Queue, Trees (BST, inorder/preorder/postorder, BFS/DFS, height, LCA), Sorting (bubble/selection/insertion/merge/quick — know time/space complexity), Searching (binary search variations), Hashing, basic graph concepts, Big-O notation. Stretch: heap, trie | ❌ Pending |
+| 21 | **Design Patterns (all 23 GoF)**: Singleton (eager/lazy/double-checked/enum), Factory, Abstract Factory, Builder, Prototype, Adapter, Decorator, Proxy, Strategy, Observer, Template Method, Facade, Command, Iterator, MVC — with real project examples | ❌ Pending |
+| 22 | **System Design Basics + SOLID**: SOLID principles (with Healthcare project examples for each), DRY/KISS/YAGNI, system design basics (load balancer, CDN, caching layers, database sharding, horizontal vs vertical scaling, CAP theorem, rate limiting), design a URL shortener / parking lot (basic level). Stretch: dynamic programming, greedy | ❌ Pending |
+| 23 | **HR + Behavioral Part 1**: Self-introduction (2-minute script), "Tell me about yourself", "Why are you leaving?", "Where do you see yourself in 5 years?", "What are your strengths/weaknesses?", "Why should we hire you?", salary negotiation, notice period, Agile/Scrum & SDLC | ❌ Pending |
+| 24 | **HR + Behavioral Part 2**: STAR stories (Situation-Task-Action-Result) for: technical challenge, tight deadline, team conflict, mentoring, mistake & learning, greatest achievement, leadership, handling pressure. Project deep dive (3-min and 7-min walkthroughs, architecture) | ❌ Pending |
 
 ### Week 5: Revision & Mock Interviews
 
-| Day | Date | Topics | Status |
-|-----|------|--------|--------|
-| 25 | Sep 11 | **Mock Interview 1**: Full-length simulated interview (Core Java + Collections + Java 8) — 30 questions with time pressure | ❌ Pending |
-| 26 | Sep 12 | **Mock Interview 2**: Full-length simulated interview (Spring Boot + Microservices + SQL) — 30 questions | ❌ Pending |
-| 27 | Sep 13 | **Revision Day 1**: Core Java, Strings, Collections — quick-fire Q&A, output predictions, top 50 must-know answers | ❌ Pending |
-| 28 | Sep 14 | **Revision Day 2**: Java 8, Spring, SQL, Design Patterns — quick-fire Q&A, common traps | ❌ Pending |
-| 29 | Sep 15 | **Mock Interview 3**: Complete mock with HR round — technical + project discussion + behavioral | ❌ Pending |
-| 30 | Sep 16 | **Confidence Day**: Final self-introduction practice, project walkthrough (3-min and 7-min versions), company research template, logistics (resume, documents, setup) | ❌ Pending |
+| Day | Topics | Status |
+|-----|--------|--------|
+| 25 | **Mock Interview 1**: Full-length simulated interview (Core Java + Collections + Java 8) — 30 questions with time pressure | ❌ Pending |
+| 26 | **Mock Interview 2**: Full-length simulated interview (Spring Boot + Microservices + SQL) — 35 questions | ❌ Pending |
+| 27 | **Revision Day 1**: Core Java, Strings, Collections, Concurrency — quick-fire Q&A, output predictions, top 50 must-know answers | ❌ Pending |
+| 28 | **Revision Day 2**: Java 8, Spring, SQL, Design Patterns — quick-fire Q&A, common traps | ❌ Pending |
+| 29 | **Mock Interview 3**: Complete mock with HR round — technical + DSA + design + project discussion + behavioral | ❌ Pending |
+| 30 | **Confidence Day**: Final self-introduction practice, project walkthrough (3-min and 7-min versions), company research template, logistics (resume, documents, setup) | ❌ Pending |
 
 ---
 
@@ -325,13 +316,13 @@ Every question title MUST have exactly one label:
 
 | File | Lines | Questions | Key Sections |
 |------|-------|-----------|-------------|
-| `day01_java_basics_oop.md` | ~3,436 | 65 (🟢🟡🔴) | JDK/JRE/JVM diagram, Data Types, Operators, Control Flow, Arrays, Packages, 4 OOP Pillars, Object Class (11 methods), Relationships (IS-A/HAS-A), Keywords, Constructors, Memory Model (Stack/Heap diagram), 8 Common Mistakes |
-| `day02_strings_wrappers_enums.md` | ~3,202 | 55 (🟢🟡🔴) | String Pool diagram, immutability (5 reasons), String/StringBuilder/StringBuffer, Integer Cache diagram, Wrapper traps, Enum advanced, Inner Classes (4 types), 8 Common Mistakes |
-| `day03_exceptions_object_class.md` | ~3,041 | 55 (🟢🟡🔴) | Throwable hierarchy tree, Error vs Exception, Checked vs Unchecked, try-catch-finally (6 flow scenarios), throw vs throws, multi-catch, try-with-resources (AutoCloseable, suppressed), Custom exception hierarchy (Healthcare), Best practices (12 rules), equals/hashCode contract, clone (shallow/deep diagram), 8 Common Mistakes |
-| `day04_collections_part1.md` | ~3,025 | 65 (🟢🟡🔴) | Collection + Map hierarchy diagrams, ArrayList internals (growth diagram), LinkedList internals (Node diagram), HashSet = HashMap (source code), TreeSet/NavigableSet, EnumSet (bit vector diagram), HashMap deep dive (buckets diagram, hash function, put() flowchart, collision handling, Java 7 vs 8, treeification, get() flow, rehashing), Fail-fast/Fail-safe (modCount), Comparable vs Comparator, 8 Common Mistakes |
-| `day05_collections_part2_generics.md` | ~3,066 | 60 (🟢🟡🔴) | LinkedHashMap (insertion vs access order, LRU cache), TreeMap/NavigableMap (Red-Black tree), ConcurrentHashMap (Java 7 segments vs Java 8 CAS + per-bin synchronized), Hashtable/WeakHashMap/IdentityHashMap/EnumMap, PriorityQueue (min-heap), ArrayDeque (circular array), Generics (bounded types, wildcards, PECS, type erasure), 8 Common Mistakes |
-| `day06_multithreading.md` | ~3,036 | 60 (🟢🟡🔴) | Thread vs Runnable, 6-state lifecycle diagram, start() vs run(), sleep/join/yield, daemon threads, synchronized (method vs block), volatile vs synchronized, Java Memory Model & happens-before, deadlock/livelock/starvation, wait/notify/notifyAll, Producer-Consumer, 8 Common Mistakes |
-| `day07_concurrency_api.md` | ~3,015 | 60 (🟢🟡🔴) | ExecutorService, ThreadPoolExecutor (core/max/queue/rejection policies), Callable vs Runnable, Future, CompletableFuture chaining, ReentrantLock/ReadWriteLock, CountDownLatch/CyclicBarrier/Semaphore, BlockingQueue, Atomic classes + CAS, LongAdder, ThreadLocal leaks, ForkJoinPool, 8 Common Mistakes |
+| `day01_java_basics_oop.md` | ~3,441 | 65 (🟢🟡🔴) | JDK/JRE/JVM diagram, Data Types, Operators, Control Flow, Arrays, Packages, 4 OOP Pillars, Object Class (11 methods), Relationships (IS-A/HAS-A), Keywords, Constructors, Memory Model (Stack/Heap diagram), 8 Common Mistakes |
+| `day02_strings_wrappers_enums.md` | ~3,213 | 55 (🟢🟡🔴) | String Pool diagram, immutability (5 reasons), String/StringBuilder/StringBuffer, Integer Cache diagram, Wrapper traps, Enum advanced, Inner Classes (4 types), 8 Common Mistakes |
+| `day03_exceptions_object_class.md` | ~3,046 | 55 (🟢🟡🔴) | Throwable hierarchy tree, Error vs Exception, Checked vs Unchecked, try-catch-finally (6 flow scenarios), throw vs throws, multi-catch, try-with-resources (AutoCloseable, suppressed), Custom exception hierarchy (Healthcare), Best practices (12 rules), equals/hashCode contract, clone (shallow/deep diagram), 10 Common Mistakes |
+| `day04_collections_part1.md` | ~3,064 | 65 (🟢🟡🔴) | Collection + Map hierarchy diagrams, ArrayList internals (growth diagram), LinkedList internals (Node diagram), HashSet = HashMap (source code), TreeSet/NavigableSet, EnumSet (bit vector diagram), HashMap deep dive (buckets diagram, hash function, put() flowchart, collision handling, Java 7 vs 8, treeification, get() flow, rehashing), Fail-fast/Fail-safe (modCount), Comparable vs Comparator, 10 Common Mistakes |
+| `day05_collections_part2_generics.md` | ~3,146 | 64 (🟢🟡🔴) | LinkedHashMap (insertion vs access order, LRU cache), TreeMap/NavigableMap (Red-Black tree), ConcurrentHashMap (Java 7 segments vs Java 8 CAS + per-bin synchronized), Hashtable/WeakHashMap/IdentityHashMap/EnumMap, PriorityQueue (min-heap), ArrayDeque (circular array), Generics (bounded types, wildcards, PECS, type erasure), 10 Common Mistakes |
+| `day06_multithreading.md` | ~3,152 | 65 (🟢🟡🔴) | Thread vs Runnable, 6-state lifecycle diagram, start() vs run(), sleep/join/yield, daemon threads, synchronized (method vs block), volatile vs synchronized, Java Memory Model & happens-before, deadlock/livelock/starvation, wait/notify/notifyAll, Producer-Consumer, 10 Common Mistakes |
+| `day07_concurrency_api.md` | ~3,142 | 65 (🟢🟡🔴) | ExecutorService, ThreadPoolExecutor (core/max/queue/rejection policies), Callable vs Runnable, Future, CompletableFuture chaining, ReentrantLock/ReadWriteLock, CountDownLatch/CyclicBarrier/Semaphore, BlockingQueue, Atomic classes + CAS, LongAdder, ThreadLocal leaks, ForkJoinPool, 10 Common Mistakes |
 | `project_story_bank.md` | ~440 | — | 25+ ready-to-use interview stories mapping technical topics to Healthcare/Timesheet/Supply Chain projects, 5 STAR behavioral stories, Quick topic-to-story reference card |
 
 ---
@@ -368,23 +359,23 @@ Every question title MUST have exactly one label:
 
 The following is a snippet showing the expected quality standard. This is from Day 4 (HashMap section):
 
-```markdown
+````markdown
 ### 4.3 The Hash Function — Why `hash ^ (hash >>> 16)`?
 
 HashMap doesn't use `hashCode()` directly. It applies an additional **hash spreading** function:
 
-\`\`\`java
+```java
 static final int hash(Object key) {
     int h;
     return (key == null) ? 0 : (h = key.hashCode()) ^ (h >>> 16);
 }
-\`\`\`
+```
 
 **Why?** Because the bucket index is calculated using `index = hash & (capacity - 1)`. 
 For capacity=16, this uses only the **last 4 bits** of the hash. If a bad `hashCode()` 
 has patterns only in the upper bits, everything collides!
 
-\`\`\`
+```
 Example: capacity = 16, mask = 15 = 0b00001111
 
 key.hashCode()           = 0b 1010_1111_0000_0000_0000_0000_0000_1010
@@ -393,14 +384,14 @@ key.hashCode() >>> 16    = 0b 0000_0000_0000_0000_1010_1111_0000_0000
 hash = hashCode ^ (hashCode >>> 16)
      = 0b 1010_1111_0000_0000_1010_1111_0000_1010
        ← Upper bits are now mixed into lower bits!
-\`\`\`
+```
 
 > [!TIP]
 > **In interviews, say**: "The hash spreading function XORs the upper 16 bits with 
 > the lower 16 bits. This ensures that even if a poorly-written hashCode() only varies 
 > in the upper bits, the lower bits — which determine the bucket index — still get 
 > variation. This reduces collisions."
-```
+````
 
 Notice: detailed explanation, ASCII bit visualization, interview tip, explains the WHY.
 
@@ -419,10 +410,10 @@ Notice: detailed explanation, ASCII bit visualization, interview tip, explains t
 - `Collectors`: `toList/toSet/toMap`, `joining`, `counting`, `groupingBy` (single + multi-level), `partitioningBy`, `summarizing*`, `collectingAndThen`
 - Lazy evaluation, short-circuiting, parallel streams (ForkJoinPool, when to use/avoid)
 
-After Day 8, proceed sequentially: Day 9 (Optional + Date/Time API), Day 10 (Java 9–17 + Serialization + I/O), Day 11–12 (SQL), etc.
+After Day 8, proceed sequentially: Day 9 (Optional + Date/Time API), Day 10 (Java 9–21 + Serialization + I/O + Reflection & Annotations), Day 11–12 (SQL), etc.
 
 ---
 
 > **END OF INIT.md**
 > This file contains everything needed to continue generating interview preparation materials.
-> Any AI reading this should produce content identical in quality, format, and depth to Days 1-4.
+> Any AI reading this should produce content identical in quality, format, and depth to Days 1-7.
