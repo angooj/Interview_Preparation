@@ -262,11 +262,11 @@ Every question title MUST have exactly one label:
 
 | Day | Topics | Status |
 |-----|--------|--------|
-| 8 | **Java 8 Part 1 — Lambda & Streams**: Lambda syntax, functional interfaces (Predicate, Function, Consumer, Supplier, BiFunction), @FunctionalInterface, method references (4 types), Stream API (creation, intermediate ops: filter/map/flatMap/sorted/distinct/peek, terminal ops: collect/forEach/reduce/count/findFirst/findAny/anyMatch/allMatch), Collectors (toList/toSet/toMap/groupingBy/partitioningBy/joining/counting/summarizing) | ❌ Pending |
-| 9 | **Java 8 Part 2**: Optional (of/ofNullable/empty, map/flatMap/orElse/orElseGet/orElseThrow, isPresent/ifPresent), Date/Time API (LocalDate/LocalTime/LocalDateTime/ZonedDateTime/Instant/Duration/Period), default methods in interface, static methods in interface, forEach/removeIf/replaceAll, Comparator.comparing/thenComparing, Map.compute/merge/putIfAbsent | ❌ Pending |
-| 10 | **Java 9-21 Features + Serialization + I/O + Reflection**: Java 9 (modules, private interface methods, try-with-resources enhancement, List/Set/Map.of()), Java 10 (var), Java 11 (String methods, Files.readString), Java 14 (switch expressions, records preview), Java 16 (records, instanceof pattern matching), Java 17 (sealed classes), Java 21 (switch patterns, record patterns, sequenced collections), Serialization (Serializable, serialVersionUID, transient, Externalizable), I/O (File, BufferedReader/Writer, FileInputStream/OutputStream, NIO Path/Files), Reflection API & Annotations (Class.forName, invoke, setAccessible, meta-annotations, custom annotations), Reference types (Soft/Weak/Phantom) | ❌ Pending |
-| 11 | **SQL Part 1**: DDL/DML/DCL/TCL, SELECT, WHERE, ORDER BY, GROUP BY, HAVING, DISTINCT, LIKE, IN, BETWEEN, IS NULL, Aliases, Joins (INNER, LEFT, RIGHT, FULL OUTER, CROSS, SELF), Subqueries (correlated vs non-correlated), EXISTS vs IN, UNION vs UNION ALL | ❌ Pending |
-| 12 | **SQL Part 2**: Indexes (clustered vs non-clustered, composite, covering), Transactions (ACID, isolation levels), Stored Procedures, Functions, Triggers, Views, CTEs, CASE, Temp tables, MERGE, PIVOT, Window Functions (ROW_NUMBER, RANK, DENSE_RANK, LAG, LEAD, PARTITION BY), Normalization (1NF-3NF, BCNF), Denormalization, Query optimization (execution plans, sargable queries) | ❌ Pending |
+| 8 | **Java 8 Part 1 — Lambda & Streams**: Lambda syntax, functional interfaces (Predicate, Function, Consumer, Supplier, BiFunction), @FunctionalInterface, method references (4 types), Stream API (creation, intermediate ops: filter/map/flatMap/sorted/distinct/peek, terminal ops: collect/forEach/reduce/count/findFirst/findAny/anyMatch/allMatch), Collectors (toList/toSet/toMap/groupingBy/partitioningBy/joining/counting/summarizing) | ✅ Done |
+| 9 | **Java 8 Part 2**: Optional (of/ofNullable/empty, map/flatMap/orElse/orElseGet/orElseThrow, isPresent/ifPresent), Date/Time API (LocalDate/LocalTime/LocalDateTime/ZonedDateTime/Instant/Duration/Period), default methods in interface, static methods in interface, forEach/removeIf/replaceAll, Comparator.comparing/thenComparing, Map.compute/merge/putIfAbsent | ✅ Done |
+| 10 | **Java 9-21 Features + Serialization + I/O + Reflection**: Java 9 (modules, private interface methods, try-with-resources enhancement, List/Set/Map.of()), Java 10 (var), Java 11 (String methods, Files.readString), Java 14 (switch expressions, records preview), Java 16 (records, instanceof pattern matching), Java 17 (sealed classes), Java 21 (switch patterns, record patterns, sequenced collections), Serialization (Serializable, serialVersionUID, transient, Externalizable), I/O (File, BufferedReader/Writer, FileInputStream/OutputStream, NIO Path/Files), Reflection API & Annotations (Class.forName, invoke, setAccessible, meta-annotations, custom annotations), Reference types (Soft/Weak/Phantom) | ✅ Done |
+| 11 | **SQL Part 1**: DDL/DML/DCL/TCL, SELECT, WHERE, ORDER BY, GROUP BY, HAVING, DISTINCT, LIKE, IN, BETWEEN, IS NULL, Aliases, Joins (INNER, LEFT, RIGHT, FULL OUTER, CROSS, SELF), Subqueries (correlated vs non-correlated), EXISTS vs IN, UNION vs UNION ALL | ✅ Done |
+| 12 | **SQL Part 2**: Indexes (clustered vs non-clustered, composite, covering), Transactions (ACID, isolation levels), Stored Procedures, Functions, Triggers, Views, CTEs, CASE, Temp tables, MERGE, PIVOT, Window Functions (ROW_NUMBER, RANK, DENSE_RANK, LAG, LEAD, PARTITION BY), Normalization (1NF-3NF, BCNF), Denormalization, Query optimization (execution plans, sargable queries) | ✅ Done |
 
 > **Daily DSA warm-up (Days 8–18)** and the **weekly mini mocks (Days 7, 12, 18)** are in `README.md`. They are practice only — do NOT include them in the day files.
 
@@ -323,6 +323,11 @@ Every question title MUST have exactly one label:
 | `day05_collections_part2_generics.md` | ~3,146 | 64 (🟢🟡🔴) | LinkedHashMap (insertion vs access order, LRU cache), TreeMap/NavigableMap (Red-Black tree), ConcurrentHashMap (Java 7 segments vs Java 8 CAS + per-bin synchronized), Hashtable/WeakHashMap/IdentityHashMap/EnumMap, PriorityQueue (min-heap), ArrayDeque (circular array), Generics (bounded types, wildcards, PECS, type erasure), 10 Common Mistakes |
 | `day06_multithreading.md` | ~3,152 | 65 (🟢🟡🔴) | Thread vs Runnable, 6-state lifecycle diagram, start() vs run(), sleep/join/yield, daemon threads, synchronized (method vs block), volatile vs synchronized, Java Memory Model & happens-before, deadlock/livelock/starvation, wait/notify/notifyAll, Producer-Consumer, 10 Common Mistakes |
 | `day07_concurrency_api.md` | ~3,142 | 65 (🟢🟡🔴) | ExecutorService, ThreadPoolExecutor (core/max/queue/rejection policies), Callable vs Runnable, Future, CompletableFuture chaining, ReentrantLock/ReadWriteLock, CountDownLatch/CyclicBarrier/Semaphore, BlockingQueue, Atomic classes + CAS, LongAdder, ThreadLocal leaks, ForkJoinPool, 10 Common Mistakes |
+| `day08_java8_lambda_streams.md` | ~3,011 | 62 (🟢🟡🔴) | Lambda syntax and variable capture, all functional interfaces, 4 method reference types, stream creation, intermediate and terminal operations, Collectors (groupingBy, partitioningBy, toMap, teeing), primitive streams, lazy evaluation, parallel streams, 16 solved problems, refactoring workshop, 10 Common Mistakes |
+| `day09_java8_optional_datetime_interfaces.md` | ~3,002 | 60 (🟢🟡🔴) | Optional (orElse vs orElseGet, map/flatMap, internals, anti-patterns), java.time (all classes, Period/Duration/ChronoUnit, adjusters, formatting traps, zones and DST, legacy conversion, Clock), default/static interface methods and the diamond rules, Comparator and Map additions, 19 solved problems, 10 Common Mistakes |
+| `day10_java9_21_serialization_io_reflection.md` | ~3,026 | 60 (🟢🟡🔴) | Java 9–21 (modules, var, records, sealed types, pattern switch, sequenced collections, migration), Serialization (serialVersionUID, readResolve, Externalizable, proxy pattern, security), I/O and NIO (charsets, buffers, CSV import), Reflection (dynamic proxies, generics), Annotations (custom, repeatable, mini test runner), Reference types, 10 Common Mistakes |
+| `day11_sql_fundamentals_joins.md` | ~3,015 | 58 (🟢🟡🔴) | DDL/DML/DCL/TCL, constraints, schema design workshop, order of execution, NULL logic, grouping and conditional aggregation, all joins (ON vs WHERE, row multiplication), subqueries, EXISTS/IN/NOT IN trap, set operations, classic queries, hospital/timesheet/stock workshops, JDBC, 10 Common Mistakes |
+| `day12_sql_advanced.md` | ~3,011 | 63 (🟢🟡🔴) | CTEs and recursion, window functions (frames, gaps and islands), indexes, execution plans and tuning workshop, stored procedures/functions/triggers/cursors, T-SQL vs PL/SQL, normalization 1NF–5NF, isolation levels, locking and deadlocks, temp tables, MERGE, PIVOT, views, 10 Common Mistakes |
 | `project_story_bank.md` | ~440 | — | 25+ ready-to-use interview stories mapping technical topics to Healthcare/Timesheet/Supply Chain projects, 5 STAR behavioral stories, Quick topic-to-story reference card |
 
 ---
@@ -399,21 +404,23 @@ Notice: detailed explanation, ASCII bit visualization, interview tip, explains t
 
 ## PART 10: NEXT STEPS
 
-**The next day to generate is Day 8**. Topics from the roadmap (Java 8 Part 1 — Lambda & Streams):
-- Lambda expressions (syntax forms, effectively-final variable capture, lambda vs anonymous inner class)
-- Functional interfaces: `Predicate`, `Function`, `Consumer`, `Supplier`, `BiPredicate`, `BiFunction`, `BiConsumer`, `UnaryOperator`, `BinaryOperator`
-- `@FunctionalInterface`, default and static methods on functional interfaces
-- Method references — all 4 types (static, bound instance, unbound instance, constructor)
-- Stream creation: `stream()`, `Stream.of()`, `Arrays.stream()`, `iterate()`, `generate()`, `IntStream.range()`
-- Intermediate ops: `filter`, `map`, `flatMap`, `distinct`, `sorted`, `peek`, `limit`, `skip`, `mapToInt/Long/Double`
-- Terminal ops: `forEach`, `collect`, `reduce`, `count`, `min/max`, `findFirst/findAny`, `anyMatch/allMatch/noneMatch`
-- `Collectors`: `toList/toSet/toMap`, `joining`, `counting`, `groupingBy` (single + multi-level), `partitioningBy`, `summarizing*`, `collectingAndThen`
-- Lazy evaluation, short-circuiting, parallel streams (ForkJoinPool, when to use/avoid)
+**The next day to generate is Day 13**. Topics from the roadmap (Spring Core):
+- IoC and dependency injection: constructor, setter and field injection, and why constructor injection is preferred
+- `ApplicationContext` vs `BeanFactory`, bean lifecycle, bean scopes (singleton, prototype, request, session)
+- Stereotypes: `@Component`, `@Service`, `@Repository`, `@Controller`
+- Wiring: `@Autowired`, `@Qualifier`, `@Primary`, circular dependencies
+- Configuration: `@Configuration`/`@Bean`, `@Value`, `@PropertySource`, profiles
+- AOP: aspect, advice types, pointcut, join point, proxies (JDK vs CGLIB), self-invocation
 
-After Day 8, proceed sequentially: Day 9 (Optional + Date/Time API), Day 10 (Java 9–21 + Serialization + I/O + Reflection & Annotations), Day 11–12 (SQL), etc.
+After Day 13, proceed sequentially: Day 14 (Spring Boot + Spring MVC), Day 15 (Spring Data JPA + Hibernate + Transactions), Day 16 (REST + Spring Security + Testing), Day 17–18 (Microservices), etc.
+
+**Conventions set in Days 8–12** (keep them):
+- Every output block comes from really running the code. Java outputs were checked on Java 21 and 23. SQL results come from an equivalent standard query, because the T-SQL itself was not run on SQL Server
+- SQL days share one small practice database (`employees`, `departments`, `projects`, `assignments`, `patients`, `visits`), described in Day 11 §1.2 and §9.1
+- "From Your Project" tips never tell the reader to claim work that they did not do
 
 ---
 
 > **END OF INIT.md**
 > This file contains everything needed to continue generating interview preparation materials.
-> Any AI reading this should produce content identical in quality, format, and depth to Days 1-7.
+> Any AI reading this should produce content identical in quality, format, and depth to Days 1-12.

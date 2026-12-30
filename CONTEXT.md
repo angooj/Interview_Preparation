@@ -47,7 +47,12 @@ Interview_Preparation/
 │   ├── day05_collections_part2_generics.md
 │   ├── day06_multithreading.md
 │   ├── day07_concurrency_api.md
-│   ├── day08_....md                   ← Future days go here
+│   ├── day08_java8_lambda_streams.md
+│   ├── day09_java8_optional_datetime_interfaces.md
+│   ├── day10_java9_21_serialization_io_reflection.md
+│   ├── day11_sql_fundamentals_joins.md
+│   ├── day12_sql_advanced.md
+│   ├── day13_....md                   ← Future days go here
 │   └── project_story_bank.md          ← Stories mapping topics to my projects
 ```
 
@@ -198,8 +203,13 @@ Format: `**Q1 🟢: What is...?**`
 | `day05_collections_part2_generics.md` | ✅ Done | ~3,146 | 64 |
 | `day06_multithreading.md` | ✅ Done | ~3,152 | 65 |
 | `day07_concurrency_api.md` | ✅ Done | ~3,142 | 65 |
+| `day08_java8_lambda_streams.md` | ✅ Done | ~3,011 | 62 |
+| `day09_java8_optional_datetime_interfaces.md` | ✅ Done | ~3,002 | 60 |
+| `day10_java9_21_serialization_io_reflection.md` | ✅ Done | ~3,026 | 60 |
+| `day11_sql_fundamentals_joins.md` | ✅ Done | ~3,015 | 58 |
+| `day12_sql_advanced.md` | ✅ Done | ~3,011 | 63 |
 | `project_story_bank.md` | ✅ Done | ~440 | 25+ stories |
-| Day 8 onwards | ❌ Pending | — | — |
+| Day 13 onwards | ❌ Pending | — | — |
 
 ---
 
