@@ -13,7 +13,7 @@
 2. [Arrays](#2-arrays)
    - 2.1 Basics: Reverse, Rotate, Move Zeros · 2.2 Two Pointers · 2.3 Sliding Window · 2.4 Prefix Sums · 2.5 Kadane's Algorithm · 2.6 More Classics
 3. [Strings](#3-strings)
-   - 3.1 Basics · 3.2 Palindromes · 3.3 Anagrams · 3.4 Longest Substring Without Repeating Characters · 3.5 Prefix and Compression · 3.6 Conversions
+   - 3.1 Basics · 3.2 Palindromes · 3.3 Anagrams · 3.4 Longest Substring Without Repeating Characters · 3.5 Prefix and Compression · 3.6 Conversions · 3.7 Searching for a Text: the Simple Way and KMP
 4. [Linked Lists](#4-linked-lists)
    - 4.1 The Structure · 4.2 Insert, Delete, Search · 4.3 Reverse · 4.4 Slow and Fast Pointer · 4.5 Merge, Remove, Compare · 4.6 More Problems · 4.7 Doubly and Circular Lists
 5. [Stacks](#5-stacks)
@@ -1232,6 +1232,104 @@ System.out.println(roman("XIV") + " " + roman("MCMXCIV") + " " + toRoman(1994) +
 > [!TIP]
 > **From Your Project**: You would not write your own `atoi` in a project. But the thinking is the same as for every input from outside, for example a patient number in an imported file: spaces, empty values, wrong characters, values that are too large. If the interviewer asks "how would you test this?", list exactly these cases.
 
+### 3.7 Searching for a Text: the Simple Way and KMP
+
+*"Write `indexOf` yourself."* The simple solution compares at every position. That is enough for almost every interview:
+
+```java
+static int simple(String text, String word) {
+    for (int i = 0; i + word.length() <= text.length(); i++) {
+        int j = 0;
+        while (j < word.length() && text.charAt(i + j) == word.charAt(j)) j++;
+        if (j == word.length()) return i;
+    }
+    return -1;
+}
+System.out.println(simple("admission", "miss") + " " + simple("ward", "x") + " " + simple("abc", "")
+        + " " + simple("ab", "abc"));
+```
+**Output**:
+```
+2 -1 0 -1
+```
+
+**Cost**: O(n · m) in the worst case, for example when searching for `aaaab` in `aaaa…a`. After each miss, the simple version forgets everything that it has already read.
+
+**KMP** (Knuth, Morris, Pratt) does not forget. A table says for each position in the word: *how long is the longest beginning of the word that is also an end here?* After a miss, you continue there and **never go back in the text**.
+
+```
+ word     a  b  a  b  c
+ table    0  0  1  2  0        "abab": the beginning "ab" is also the end → 2
+
+ text     a b a b a b c
+ word     a b a b c            miss at c. The last two characters "ab" already fit,
+              a b a b c        so continue with the third character of the word
+```
+
+```java
+class Kmp {
+    static int comparisons;
+    static int[] table(String w) {
+        int[] t = new int[w.length()];
+        for (int i = 1, k = 0; i < w.length(); i++) {
+            while (k > 0 && w.charAt(i) != w.charAt(k)) k = t[k - 1];
+            if (w.charAt(i) == w.charAt(k)) k++;
+            t[i] = k;
+        }
+        return t;
+    }
+    static int find(String text, String w) {
+        if (w.isEmpty()) return 0;
+        int[] t = table(w);
+        for (int i = 0, k = 0; i < text.length(); i++) {
+            while (k > 0 && differ(text, i, w, k)) k = t[k - 1];
+            if (k > 0 || !differ(text, i, w, 0)) k++;
+            if (k == w.length()) return i - k + 1;
+        }
+        return -1;
+    }
+    static boolean differ(String a, int i, String b, int k) { comparisons++; return a.charAt(i) != b.charAt(k); }
+}
+class Simple {
+    static int comparisons;
+    static int find(String text, String w) {
+        for (int i = 0; i + w.length() <= text.length(); i++) {
+            int j = 0;
+            while (j < w.length()) { comparisons++; if (text.charAt(i + j) != w.charAt(j)) break; j++; }
+            if (j == w.length()) return i;
+        }
+        return -1;
+    }
+}
+System.out.println(Arrays.toString(Kmp.table("ababc")) + " found at " + Kmp.find("abababc", "ababc"));
+var r = new Random(3); boolean same = true;
+for (int n = 0; n < 5000; n++) {
+    var text = new StringBuilder(); for (int i = 0; i < 20; i++) text.append((char) ('a' + r.nextInt(2)));
+    var word = new StringBuilder();
+    for (int i = 0; i < 1 + r.nextInt(4); i++) word.append((char) ('a' + r.nextInt(2)));
+    same &= Kmp.find(text.toString(), word.toString()) == text.indexOf(word.toString());
+}
+System.out.println("5000 random cases like indexOf: " + same);
+Kmp.comparisons = 0;
+String text = "a".repeat(10_000), word = "a".repeat(100) + "b";
+Simple.find(text, word); Kmp.find(text, word);
+System.out.println("comparisons: simple " + Simple.comparisons + ", KMP " + Kmp.comparisons);
+```
+**Output**:
+```
+[0, 0, 1, 2, 0] found at 2
+5000 random cases like indexOf: true
+comparisons: simple 999900, KMP 19900
+```
+
+| | Simple | KMP |
+|---|---|---|
+| Time | O(n · m) worst case, usually close to O(n) | O(n + m) always |
+| Memory | O(1) | O(m) for the table |
+| In an interview | Write this | Explain the idea of the table; the code is rarely demanded |
+
+**Say**: "I write the simple version first. If the text contained many repetitions, I would use KMP, because it never goes back in the text. In a project, I use `indexOf`."
+
 ---
 
 ## 4. Linked Lists
@@ -2017,6 +2115,51 @@ abc*+  ab+c*  ab-c-  abc^^
 ```
 
 `a-b-c` means `(a-b)-c`, but `a^b^c` means `a^(b^c)`. Hence the special case for `^`.
+
+**Infix to prefix** (operator **before** the operands, `+ a b`): there is no need for a new algorithm. Reverse the text and swap the brackets, convert to postfix, and reverse the result. One detail changes: with equal priority, the operator on the stack stays there (except for `^`).
+
+```java
+class Notation {
+    static int priority(char op) {
+        return op == '^' ? 3 : op == '*' || op == '/' ? 2 : op == '+' || op == '-' ? 1 : 0;
+    }
+    static String toPrefix(String infix) {
+        var turned = new StringBuilder(infix.replace(" ", "")).reverse();
+        var out = new StringBuilder(); var ops = new ArrayDeque<Character>();
+        for (char c : turned.toString().toCharArray()) {
+            if (Character.isLetterOrDigit(c)) out.append(c);
+            else if (c == ')') ops.push(c);  // the brackets have changed roles
+            else if (c == '(') { while (ops.peek() != ')') out.append(ops.pop()); ops.pop(); }
+            else {
+                while (!ops.isEmpty() && (priority(ops.peek()) > priority(c) || c == '^'
+                        && ops.peek() == '^')) out.append(ops.pop());
+                ops.push(c);
+            }
+        }
+        while (!ops.isEmpty()) out.append(ops.pop());
+        return out.reverse().toString();
+    }
+    static String toInfix(String prefix) {  // the check: back again, with all brackets
+        var s = new ArrayDeque<String>();
+        for (int i = prefix.length() - 1; i >= 0; i--) {
+            char c = prefix.charAt(i);
+            s.push(Character.isLetterOrDigit(c) ? "" + c : "(" + s.pop() + c + s.pop() + ")");
+        }
+        return s.pop();
+    }
+}
+for (String e : List.of("a+b*c", "(a+b)*c", "a-b-c", "a^b^c"))
+    System.out.println(e + "  →  " + Notation.toPrefix(e) + "  →  " + Notation.toInfix(Notation.toPrefix(e)));
+```
+**Output**:
+```
+a+b*c  →  +a*bc  →  (a+(b*c))
+(a+b)*c  →  *+abc  →  ((a+b)*c)
+a-b-c  →  --abc  →  ((a-b)-c)
+a^b^c  →  ^a^bc  →  (a^(b^c))
+```
+
+Prefix is **read from right to left** when evaluating: numbers go on the stack, and an operator takes the top two. Here, the first one taken is the **left** operand, the opposite of postfix.
 
 ### 5.6 More Problems
 

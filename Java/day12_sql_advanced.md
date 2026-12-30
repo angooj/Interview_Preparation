@@ -39,6 +39,7 @@
    - 4.10 An Index Experiment You Can Run Yourself
    - 4.11 Workshop — A Slow Dashboard Procedure
    - 4.12 When One Table Gets Too Big
+   - 4.13 Query Hints
 5. [Stored Procedures, Functions, Triggers, Cursors](#5-stored-procedures-functions-triggers-cursors)
    - 5.1 Procedures · 5.2 Error Handling · 5.3 Dynamic SQL · 5.4 Functions
    - 5.5 Triggers · 5.6 Cursors · 5.7 T-SQL vs PL/SQL · 5.8 Workshop: Staging Import
@@ -1109,6 +1110,47 @@ CREATE INDEX ix_checks_wh    ON checks (warehouse_id, checked_at);
 ```
 
 Partitioning is mainly a **maintenance** tool: removing a month is a `SWITCH` or `TRUNCATE` of one partition, finished in moments, instead of a delete of 40 million rows. For a query that already has a good index it brings little extra speed. Sharding is a different thing: partitions live in one database, shards on different servers.
+
+### 4.13 Query Hints
+
+A hint **tells** the optimizer what to do instead of letting it decide. T-SQL, not run here:
+
+| Hint | Effect | When it can make sense |
+|---|---|---|
+| `OPTION (RECOMPILE)` | New plan for each execution | Very different parameters (*parameter sniffing*), rare queries |
+| `OPTION (OPTIMIZE FOR (@x = 5))` | Plan for a typical value | One value is much more frequent |
+| `OPTION (OPTIMIZE FOR UNKNOWN)` | Plan for the average | Stable instead of sometimes perfect |
+| `OPTION (MAXDOP 1)` | No parallel execution | A report that takes away all processors |
+| `WITH (INDEX(ix_name))` | Forces an index | Almost never permanently |
+| `WITH (FORCESEEK)` | Seek instead of scan | Wrong estimates that you cannot correct |
+| `INNER HASH JOIN` | Forces the join method, and the join order too | Only for testing |
+| `OPTION (MAXRECURSION n)` | Limit for recursive CTEs | Deep hierarchies |
+| `WITH (UPDLOCK)`, `WITH (NOLOCK)` | Change the locks | See 7.4 and 7.3; `NOLOCK` almost never |
+
+```sql
+SELECT id, bill FROM visits WHERE ward = @ward OPTION (RECOMPILE);
+SELECT id, bill FROM visits WITH (INDEX(ix_visits_ward)) WHERE ward = @ward;
+```
+
+What a hint does can be seen in SQLite too, where it is called `INDEXED BY` and `NOT INDEXED`:
+
+```sql
+CREATE INDEX ix_ward ON visits(ward);
+CREATE INDEX ix_adm ON visits(admitted);
+EXPLAIN QUERY PLAN SELECT id FROM visits WHERE ward = 'ICU' AND admitted > '2024-01-01';
+EXPLAIN QUERY PLAN SELECT id FROM visits INDEXED BY ix_adm WHERE ward = 'ICU' AND admitted > '2024-01-01';
+EXPLAIN QUERY PLAN SELECT id FROM visits NOT INDEXED WHERE ward = 'ICU' AND admitted > '2024-01-01';
+```
+**Plan**:
+```
+SEARCH visits USING INDEX ix_ward (ward=?)
+SEARCH visits USING INDEX ix_adm (admitted>?)
+SCAN visits
+```
+
+> **Interviewer**: The query is slow. Would you force the index with a hint?
+>
+> **You**: Only as a last resort. First I would look at why the optimizer decides like this: outdated statistics, a function on the column, different types, or an index that does not cover. A hint is a snapshot. In a year the data will look different, but the hint will still be there. If I need one, I add a comment with the reason and the date.
 
 ---
 

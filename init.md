@@ -246,6 +246,12 @@ Every question title MUST have exactly one label:
 
 ## PART 6: 30-DAY ROADMAP (Day-by-Day Topics)
 
+### Bonus: Day 0
+
+| Day | Topics | Status |
+|-----|--------|--------|
+| 0 | **Online Assessment (round 1)**: format and strategy, multiple-choice sets (Java, collections, Java 8, Spring, SQL, output), aptitude (quantitative, logic, verbal), coding tasks with input/output, complete mock assessment. Not part of the 30 days | ✅ |
+
 ### Week 1: Core Java Fundamentals
 
 | Day | Topics | Status |
@@ -316,7 +322,8 @@ Every question title MUST have exactly one label:
 
 | File | Lines | Questions | Key Sections |
 |------|-------|-----------|-------------|
-| `day01_java_basics_oop.md` | ~3,441 | 65 (🟢🟡🔴) | JDK/JRE/JVM diagram, Data Types, Operators, Control Flow, Arrays, Packages, 4 OOP Pillars, Object Class (11 methods), Relationships (IS-A/HAS-A), Keywords, Constructors, Memory Model (Stack/Heap diagram), 8 Common Mistakes |
+| `day00_online_assessment.md` | ~3,516 | 57 (🟢🟡🔴) + 166 MCQs | Bonus day for round 1: format and strategy, technical sets A–E, aptitude (quantitative, logic, verbal), 10 coding tasks with hidden tests, complete mock assessment, 10 Common Mistakes |
+| `day01_java_basics_oop.md` | ~3,481 | 65 (🟢🟡🔴) | JDK/JRE/JVM diagram, Data Types, Operators, Control Flow, Arrays, Packages, 4 OOP Pillars, Object Class (11 methods), Relationships (IS-A/HAS-A), Keywords, Constructors, Memory Model (Stack/Heap diagram), 8 Common Mistakes, own class loader |
 | `day02_strings_wrappers_enums.md` | ~3,213 | 55 (🟢🟡🔴) | String Pool diagram, immutability (5 reasons), String/StringBuilder/StringBuffer, Integer Cache diagram, Wrapper traps, Enum advanced, Inner Classes (4 types), 8 Common Mistakes |
 | `day03_exceptions_object_class.md` | ~3,046 | 55 (🟢🟡🔴) | Throwable hierarchy tree, Error vs Exception, Checked vs Unchecked, try-catch-finally (6 flow scenarios), throw vs throws, multi-catch, try-with-resources (AutoCloseable, suppressed), Custom exception hierarchy (Healthcare), Best practices (12 rules), equals/hashCode contract, clone (shallow/deep diagram), 10 Common Mistakes |
 | `day04_collections_part1.md` | ~3,064 | 65 (🟢🟡🔴) | Collection + Map hierarchy diagrams, ArrayList internals (growth diagram), LinkedList internals (Node diagram), HashSet = HashMap (source code), TreeSet/NavigableSet, EnumSet (bit vector diagram), HashMap deep dive (buckets diagram, hash function, put() flowchart, collision handling, Java 7 vs 8, treeification, get() flow, rehashing), Fail-fast/Fail-safe (modCount), Comparable vs Comparator, 10 Common Mistakes |
@@ -325,20 +332,20 @@ Every question title MUST have exactly one label:
 | `day07_concurrency_api.md` | ~3,142 | 65 (🟢🟡🔴) | ExecutorService, ThreadPoolExecutor (core/max/queue/rejection policies), Callable vs Runnable, Future, CompletableFuture chaining, ReentrantLock/ReadWriteLock, CountDownLatch/CyclicBarrier/Semaphore, BlockingQueue, Atomic classes + CAS, LongAdder, ThreadLocal leaks, ForkJoinPool, 10 Common Mistakes |
 | `day08_java8_lambda_streams.md` | ~3,011 | 62 (🟢🟡🔴) | Lambda syntax and variable capture, all functional interfaces, 4 method reference types, stream creation, intermediate and terminal operations, Collectors (groupingBy, partitioningBy, toMap, teeing), primitive streams, lazy evaluation, parallel streams, 16 solved problems, refactoring workshop, 10 Common Mistakes |
 | `day09_java8_optional_datetime_interfaces.md` | ~3,002 | 60 (🟢🟡🔴) | Optional (orElse vs orElseGet, map/flatMap, internals, anti-patterns), java.time (all classes, Period/Duration/ChronoUnit, adjusters, formatting traps, zones and DST, legacy conversion, Clock), default/static interface methods and the diamond rules, Comparator and Map additions, 19 solved problems, 10 Common Mistakes |
-| `day10_java9_21_serialization_io_reflection.md` | ~3,026 | 60 (🟢🟡🔴) | Java 9–21 (modules, var, records, sealed types, pattern switch, sequenced collections, migration), Serialization (serialVersionUID, readResolve, Externalizable, proxy pattern, security), I/O and NIO (charsets, buffers, CSV import), Reflection (dynamic proxies, generics), Annotations (custom, repeatable, mini test runner), Reference types, 10 Common Mistakes |
+| `day10_java9_21_serialization_io_reflection.md` | ~3,148 | 60 (🟢🟡🔴) | Java 9–21 (modules, var, records, sealed types, pattern switch, sequenced collections, migration), Serialization (serialVersionUID, readResolve, Externalizable, proxy pattern, security), I/O and NIO (charsets, buffers, CSV import), Reflection (dynamic proxies, generics), Annotations (custom, repeatable, mini test runner), Reference types, Java 22–25 in brief, 10 Common Mistakes |
 | `day11_sql_fundamentals_joins.md` | ~3,015 | 58 (🟢🟡🔴) | DDL/DML/DCL/TCL, constraints, schema design workshop, order of execution, NULL logic, grouping and conditional aggregation, all joins (ON vs WHERE, row multiplication), subqueries, EXISTS/IN/NOT IN trap, set operations, classic queries, hospital/timesheet/stock workshops, JDBC, 10 Common Mistakes |
-| `day12_sql_advanced.md` | ~3,011 | 63 (🟢🟡🔴) | CTEs and recursion, window functions (frames, gaps and islands), indexes, execution plans and tuning workshop, stored procedures/functions/triggers/cursors, T-SQL vs PL/SQL, normalization 1NF–5NF, isolation levels, locking and deadlocks, temp tables, MERGE, PIVOT, views, 10 Common Mistakes |
+| `day12_sql_advanced.md` | ~3,053 | 63 (🟢🟡🔴) | CTEs and recursion, window functions (frames, gaps and islands), indexes, execution plans and tuning workshop, stored procedures/functions/triggers/cursors, T-SQL vs PL/SQL, normalization 1NF–5NF, isolation levels, locking and deadlocks, temp tables, MERGE, PIVOT, views, query hints, 10 Common Mistakes |
 | `day13_spring_core.md` | ~3,003 | 59 (🟢🟡🔴) | IoC and DI (all injection types), ApplicationContext vs BeanFactory, bean lifecycle and scopes, stereotypes, wiring and circular dependencies, Java configuration, properties, profiles, events, AOP (advice, pointcuts, JDK vs CGLIB proxies, self-invocation), a mini container built by hand, 10 Common Mistakes |
-| `day14_spring_boot_mvc.md` | ~3,003 | 63 (🟢🟡🔴) | Auto-configuration, starters, configuration properties, embedded server, request flow through DispatcherServlet, controllers, binding, validation, exception handling with ProblemDetail, filters vs interceptors, content negotiation, 10 Common Mistakes |
+| `day14_spring_boot_mvc.md` | ~3,021 | 63 (🟢🟡🔴) | Auto-configuration, starters, configuration properties, embedded server, request flow through DispatcherServlet, controllers, binding, validation, exception handling with ProblemDetail, filters vs interceptors, content negotiation, what changes with Boot 4, 10 Common Mistakes |
 | `day15_spring_data_jpa_transactions.md` | ~3,002 | 59 (🟢🟡🔴) | JPA vs Hibernate, mapping, relationships, entity states, cascade, LAZY vs EAGER, N+1 and its solutions, JPQL, derived queries, pagination, Specifications, caching, optimistic and pessimistic locking, @Transactional (propagation, isolation, rollback rules, proxy traps), 10 Common Mistakes |
 | `day16_rest_security_testing.md` | ~3,026 | 55 (🟢🟡🔴) | REST design (status codes, versioning, pagination, idempotency), Spring Security filter chain, JWT, method security, CORS and CSRF, JUnit 5, Mockito, MockMvc, caching, scheduling, async, logging, API documentation, Postman, 10 Common Mistakes |
-| `day17_microservices_part1.md` | ~3,006 | 60 (🟢🟡🔴) | Monolith vs microservices, 12-factor app, CAP, API gateway, service discovery, load balancing, Resilience4j patterns, configuration, communication styles, Maven (lifecycle, scopes, conflicts, multi-module), 10 Common Mistakes |
-| `day18_microservices_part2_docker_git.md` | ~3,008 | 63 (🟢🟡🔴) | Saga, outbox, CQRS, event sourcing, Kafka vs RabbitMQ, tracing, ELK, health probes, Docker, Compose, Kubernetes basics, CI/CD, Git (merge, rebase, reset, reflog, bisect, branching strategies), complete hospital architecture workshop, 10 Common Mistakes |
-| `day19_dsa_part1.md` | ~3,335 | 57 (🟢🟡🔴) | Big O, amortized analysis, arrays (two pointers, sliding window, prefix sums, Kadane), strings, linked lists, stack (monotonic stack, min stack, postfix), recursion and backtracking, bit manipulation, 10 Common Mistakes |
+| `day17_microservices_part1.md` | ~3,107 | 60 (🟢🟡🔴) | Monolith vs microservices, 12-factor app, CAP, API gateway, service discovery, load balancing, Resilience4j patterns, configuration, communication styles, Maven (lifecycle, scopes, conflicts, multi-module), networking basics (DNS, TCP, TLS, HTTP), 10 Common Mistakes |
+| `day18_microservices_part2_docker_git.md` | ~3,102 | 63 (🟢🟡🔴) | Saga, outbox, CQRS, event sourcing, Kafka vs RabbitMQ, tracing, ELK, health probes, Docker, Compose, Kubernetes basics, CI/CD, Git (merge, rebase, reset, reflog, bisect, branching strategies), complete hospital architecture workshop, Linux commands for logs and processes, 10 Common Mistakes |
+| `day19_dsa_part1.md` | ~3,478 | 57 (🟢🟡🔴) | Big O, amortized analysis, arrays (two pointers, sliding window, prefix sums, Kadane), strings, linked lists, stack (monotonic stack, min stack, postfix), recursion and backtracking, bit manipulation, text search with KMP, infix to prefix, 10 Common Mistakes |
 | `day20_dsa_part2.md` | ~3,145 | 56 (🟢🟡🔴) | Queue, deque, binary trees, BST, all sorting algorithms, binary search variations, hashing, graphs (BFS, DFS, topological sort, Dijkstra, Bellman-Ford, MST), heap, trie, 10 Common Mistakes |
 | `day21_design_patterns.md` | ~3,008 | 57 (🟢🟡🔴) | All 23 GoF patterns with JDK, Spring and hospital examples, look-alike comparisons, workshop from if/else to patterns, whiteboard drawings, 10 Common Mistakes |
-| `day22_solid_system_design.md` | ~3,001 | 60 (🟢🟡🔴) | SOLID, DRY/KISS/YAGNI, load balancing, caching, replication, sharding, CAP, rate limiting, URL shortener, parking lot, appointment booking, dynamic programming, greedy, 10 Common Mistakes |
-| `day23_hr_behavioral_part1.md` | ~3,004 | 64 (🟢🟡🔴) | Two-minute introduction, 19 HR questions with worksheets and dialogues, salary negotiation, SDLC models, Scrum, Kanban, mock conversations, 10 Common Mistakes |
+| `day22_solid_system_design.md` | ~3,163 | 60 (🟢🟡🔴) | SOLID, DRY/KISS/YAGNI, load balancing, caching, replication, sharding, CAP, rate limiting, URL shortener, parking lot, appointment booking, dynamic programming, greedy, online shop, task scheduler, 10 Common Mistakes |
+| `day23_hr_behavioral_part1.md` | ~3,061 | 64 (🟢🟡🔴) | Two-minute introduction, 19 HR questions with worksheets and dialogues, salary negotiation, SDLC models, Scrum, Kanban, mock conversations, question about AI tools, 10 Common Mistakes |
 | `day24_hr_behavioral_part2.md` | ~3,008 | 63 (🟢🟡🔴) | STAR method, eight stories, three projects in 3 and 7 minutes, architecture drawings, deep-dive questions, traps in your own stories, 10 Common Mistakes |
 | `day25_mock_interview_1.md` | ~3,001 | 56 (🟢🟡🔴) | Mock 1 (Core Java, Collections, Java 8): 30 questions on their own first, then model answers with three points each, follow-up questions, coding tasks, scoring table and gap analysis, 10 Common Mistakes |
 | `day26_mock_interview_2.md` | ~3,119 | 56 (🟢🟡🔴) | Mock 2 (Spring Boot, Microservices, SQL): 35 questions on their own first, then model answers, SQL on paper, live debugging, scoring table and gap analysis, 10 Common Mistakes |
@@ -422,7 +429,7 @@ Notice: detailed explanation, ASCII bit visualization, interview tip, explains t
 
 ## PART 10: NEXT STEPS
 
-**All 30 days are done.** There is no further day to generate. If a file is revised later, keep the format of Part 8 and the conventions below.
+**All 30 days and the bonus Day 0 are done.** There is no further day to generate. If a file is revised later, keep the format of Part 8 and the conventions below.
 
 **Conventions set in Days 8–30** (keep them):
 - Every output block comes from really running the code. Java outputs were checked on Java 21 and 23 (Days 19–30: Java 21). SQL results come from an equivalent standard query, because the T-SQL itself was not run on SQL Server
@@ -434,6 +441,8 @@ Notice: detailed explanation, ASCII bit visualization, interview tip, explains t
 - HR days (23–24) use blanks (`____`) for every personal fact. The reader fills them in on a private copy, never in this repository. "Predict the output" there is half code and half "what will be asked next?"
 - Mock interviews (25, 26, 29) show all questions on their own first, then the model answers with points, follow-up questions and an evaluation
 - Revision days (27, 28) give short answers and output predictions and point back to the original day. The reader writes the four summary pages by hand, so Day 28 only says what belongs on them
+- Day 0 has numbered multiple-choice questions (A1, B1, …) in addition to the usual 55–65 questions. Each answer key was checked by a program. It names no companies, because their formats change
+- Java 22–25 examples (Day 10 §5.7) were run on Java 25. Spring Boot 4 (Day 14 §1.4) and T-SQL hints (Day 12 §4.13) were not run
 - The README rows for revision blocks (for example Day 22 "Week 3–4 Revision") are practice only and are not part of the day files
 
 ---

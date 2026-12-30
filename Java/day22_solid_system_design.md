@@ -23,6 +23,7 @@
    - 8.1 The Idea · 8.2 One Dimension · 8.3 Coins and Knapsack · 8.4 Two Strings · 8.5 Sequences and Grids · 8.6 Which Pattern?
 9. [Greedy Algorithms (Stretch)](#9-greedy-algorithms-stretch)
 10. [Practice — Solved](#10-practice--solved)
+    - 10.1 – 10.12 Tasks and Small Designs · 10.13 Design a Small Online Shop · 10.14 Design a Task Scheduler
 11. [Common Mistakes & Anti-Patterns (10)](#11-common-mistakes--anti-patterns)
 12. [Interview Questions & Answers (60+)](#12-interview-questions--answers)
 
@@ -2420,6 +2421,167 @@ unchanged: true, changed document detected: true
 | "Then I do microservices." | "I start with one application with clear modules. I would split off the part with a different load." |
 | "That's done with Kafka." | "The mail may arrive later, so a queue. RabbitMQ or Kafka? We don't need the history, so RabbitMQ." |
 | Silence | "I'm thinking about two ways …" |
+
+### 10.13 Design a Small Online Shop
+
+**Ask first**: How many products and orders per day? *(10,000 products, 5,000 orders)* What must never happen? *(Selling something that is not there, charging twice)* Is payment done by an external provider? *(Yes)*
+
+**Estimate**: 5,000 orders per day are less than one per second, even with ten times as many in a sale about one per second. But each order is preceded by many page views. So: **reading must be fast, ordering must be correct.**
+
+```
+ Browser ─► CDN (images)
+    │
+    ▼
+ Load balancer ─► Shop (2×, stateless) ─► Cache: products
+                     │        │
+                     │        └────────► Database: products, stock, carts, orders
+                     │                        │ outbox
+                     ▼                        ▼
+               Payment provider            Queue ─► E-mail, shipping, statistics
+               (callback)
+```
+
+| Table | Important columns | Rule in the database |
+|---|---|---|
+| `products` | id, name, price | – |
+| `stock` | product_id, quantity | `CHECK (quantity >= 0)` |
+| `orders` | id, customer_id, status, idempotency_key | `UNIQUE (idempotency_key)` |
+| `order_items` | order_id, product_id, quantity, **price** | Copy the price: it may change tomorrow, but not for this order |
+| `payments` | order_id, provider_id, status | `UNIQUE (provider_id)` against double callbacks |
+
+**The status of an order** only moves along these lines:
+
+```
+ NEW ──► PAID ──► SHIPPED ──► DELIVERED
+  │        │
+  └────────┴──► CANCELLED      (give the stock back; if paid, refund)
+```
+
+**The critical place** is the last piece. Fifty customers at the same time, three pieces in stock, and one customer clicks twice:
+
+```java
+enum Status { NEW, PAID, SHIPPED, CANCELLED }
+class Shop {
+    private final Map<String, Integer> stock = new ConcurrentHashMap<>(Map.of("mask", 3));
+    private final Map<String, Status> orders = new ConcurrentHashMap<>();
+    /** like UPDATE stock SET quantity = quantity - 1 WHERE id = ? AND quantity >= 1 */
+    private boolean reserve(String product) {
+        var ok = new boolean[1];
+        stock.computeIfPresent(product, (k, n) -> { if (n < 1) return n; ok[0] = true; return n - 1; });
+        return ok[0];
+    }
+    String order(String key, String product) {
+        if (orders.putIfAbsent(key, Status.NEW) != null) return "already received";  // UNIQUE (idempotency_key)
+        if (reserve(product)) return "ok";
+        orders.put(key, Status.CANCELLED); return "sold out";
+    }
+    void paymentFailed(String key, String product) {
+        if (orders.replace(key, Status.NEW, Status.CANCELLED)) stock.merge(product, 1, Integer::sum);
+    }
+    int left(String product) { return stock.get(product); }
+}
+var shop = new Shop(); var results = new ConcurrentLinkedQueue<String>();
+try (var pool = Executors.newFixedThreadPool(16)) {
+    for (int i = 0; i < 50; i++) {
+        String key = "order-" + i;
+        pool.submit(() -> results.add(shop.order(key, "mask")));
+    }
+}
+System.out.println(new TreeMap<>(results.stream()
+        .collect(Collectors.groupingBy(x -> x, Collectors.counting()))) + ", left " + shop.left("mask"));
+
+String first = shop.order("order-100", "mask");
+System.out.println("second click with the same key: " + shop.order("order-100", "mask"));
+
+// the callback comes twice
+var small = new Shop();
+small.order("x", "mask");
+small.paymentFailed("x", "mask");
+small.paymentFailed("x", "mask");
+System.out.println("payment failed, stock again: " + small.left("mask"));
+```
+**Output**:
+```
+{ok=3, sold out=47}, left 0
+second click with the same key: already received
+payment failed, stock again: 3
+```
+
+**What the interviewer asks next**
+
+| Question | Answer |
+|---|---|
+| "When do you reduce the stock: with the cart or with the order?" | "With the order. In the cart, it would be blocked for hours. I reserve when ordering, for example for 15 minutes, until the payment is there." |
+| "What if the payment succeeds, but our server crashes?" | "The provider repeats the callback. In addition, a job asks about orders that have been *NEW* for more than 15 minutes." |
+| "May the price come from the browser?" | "Never. The browser only sends product and quantity. The price comes from our database." |
+| "How do you survive a sale?" | "Cache for product pages, CDN for images, several instances. And the order goes through a queue if necessary: 'We are processing your order.'" |
+| "Microservices?" | "Not with this size. One application with modules: catalogue, order, payment. If something is split off, then the catalogue, because it is read most often." |
+
+### 10.14 Design a Task Scheduler
+
+*"Users can create tasks that run at a certain time, for example a report every night at two."*
+
+**Ask first**: How exact? *(To the minute)* How many? *(100,000 tasks per day)* May a task run twice? *(Better not, but once too often is better than never)*
+
+**The inside of one server** is a `PriorityQueue` sorted by time. The worker looks at the first element and sleeps until then. The clock is passed in here, so that you can see the behaviour without waiting:
+
+```java
+record Task(String name, long at, long every, int attempt) { }
+class Scheduler {
+    private final PriorityQueue<Task> queue = new PriorityQueue<>(Comparator.comparingLong(Task::at)
+            .thenComparing(Task::name));
+    private final Predicate<Task> work; final List<String> log = new ArrayList<>();
+    Scheduler(Predicate<Task> work) { this.work = work; }
+    void add(String name, long at, long every) { queue.add(new Task(name, at, every, 1)); }
+    void runUntil(long now) {
+        while (!queue.isEmpty() && queue.peek().at() <= now) {
+            Task t = queue.poll();
+            boolean ok = work.test(t); log.add(t.at() + ":" + t.name() + (ok ? "" : "✘"));
+            // again after 2, 4 minutes
+            if (!ok && t.attempt() < 3)
+                queue.add(new Task(t.name(), t.at() + (1L << t.attempt()), t.every(), t.attempt() + 1));
+            else if (t.every() > 0) queue.add(new Task(t.name(), t.at() + t.every(), t.every(), 1));
+        }
+    }
+}
+var s = new Scheduler(t -> !(t.name().equals("mail") && t.attempt() < 3));  // the mail only works the third time
+s.add("report", 10, 10); s.add("mail", 5, 0); s.add("backup", 25, 0);
+s.runUntil(30);
+System.out.println(s.log);
+```
+**Output**:
+```
+[5:mail✘, 7:mail✘, 10:report, 11:mail, 20:report, 25:backup, 30:report]
+```
+
+The JDK has this ready: `ScheduledExecutorService`, and in Spring `@Scheduled`. The real task begins with **several servers** and restarts:
+
+```
+ API ─► tasks (id, run_at, status, locked_until, attempts)
+              ▲            │ every few seconds: "which are due?"
+              │            ▼
+              │      Worker 1   Worker 2   Worker 3        each one takes some tasks and locks them
+              └────────────┴──────────┴──────────┘         DONE or new time
+```
+
+**Each worker takes work with one statement**, so two never get the same task. T-SQL, not run here:
+
+```sql
+UPDATE TOP (10) tasks WITH (READPAST, UPDLOCK, ROWLOCK)          -- skip rows that others have locked
+SET    status = 'RUNNING', locked_until = DATEADD(MINUTE, 5, SYSUTCDATETIME()), attempts = attempts + 1
+OUTPUT inserted.id, inserted.payload
+WHERE  run_at <= SYSUTCDATETIME()
+  AND (status = 'WAITING' OR (status = 'RUNNING' AND locked_until < SYSUTCDATETIME()));   -- the worker has crashed
+```
+
+| Question | Answer |
+|---|---|
+| "A worker crashes in the middle of a task." | "`locked_until` expires, and another one takes over. So a task can run twice and must be idempotent." |
+| "A task takes longer than five minutes." | "The worker extends the lock regularly, as a sign of life." |
+| "100,000 tasks at midnight?" | "Distribute by a random offset of a few minutes, where it does not matter. And more workers." |
+| "Time zones, change to summer time?" | "Save the rule and the zone, calculate the next time from them, store it as UTC. 02:30 can be missing once a year or occur twice." |
+| "What do you monitor?" | "The age of the oldest due task. If it grows, there are too few workers or something is stuck." |
+| "Is there something ready-made?" | "Yes: Quartz with a database, ShedLock for `@Scheduled` on several instances, Kubernetes CronJob for complete processes." |
 
 ---
 

@@ -236,6 +236,46 @@ public class ClassLoaderDemo {
 > [!NOTE]
 > **`String.class.getClassLoader()` returning `null` is a classic trick question.** It does not mean "no class loader" — it means the Bootstrap ClassLoader, which is native code and therefore has no Java object to return.
 
+#### Your Own Class Loader
+
+You extend `ClassLoader` and override **`findClass`**. The method `loadClass` stays as it is, because it contains the delegation: first the parent, then `findClass`. Frameworks need this for plugins, for reloading code (Spring Boot DevTools), and to keep several web applications apart in one Tomcat.
+
+```java
+class Plugin { static int calls; int call() { return ++calls; } }
+
+class PluginLoader extends ClassLoader {
+    PluginLoader() { super(null); }  // no application loader as parent, so WE must find the class
+    @Override protected Class<?> findClass(String name) throws ClassNotFoundException {
+        String file = "/" + name.replace('.', '/') + ".class";
+        // could also be a database or the network
+        try (InputStream in = Plugin.class.getResourceAsStream(file)) {
+            if (in == null) throw new ClassNotFoundException(name);
+            byte[] code = in.readAllBytes();
+            return defineClass(name, code, 0, code.length);
+        } catch (IOException e) { throw new ClassNotFoundException(name, e); }
+    }
+}
+Class<?> a = new PluginLoader().loadClass(Plugin.class.getName());
+Class<?> b = new PluginLoader().loadClass(Plugin.class.getName());
+System.out.println("same name: " + a.getName().equals(b.getName()) + ", same class: " + (a == b));
+
+for (Class<?> c : List.of(a, a, b)) {
+    var constructor = c.getDeclaredConstructor();
+    constructor.setAccessible(true);
+    Object plugin = constructor.newInstance();
+    var call = c.getDeclaredMethod("call"); call.setAccessible(true);
+    System.out.print(call.invoke(plugin) + " ");              // every loader has its own static field
+}
+System.out.println("| is a Plugin for us: " + Plugin.class.isAssignableFrom(a));
+```
+**Output**:
+```
+same name: true, same class: false
+1 2 1 | is a Plugin for us: false
+```
+
+**The rule behind it**: for the JVM, a class is its name **plus** its loader. That is why the message "`Patient` cannot be cast to `Patient`" is possible: the same class was loaded twice. And if one object of an old loader is still held somewhere, the whole loader with all its classes stays in memory (*class loader leak*).
+
 ### 1.5.3 Runtime Data Areas — Which Are Shared?
 
 | Area | Shared or Per-Thread? | Stores | Error on Exhaustion |

@@ -14,7 +14,7 @@
    - 2.1 Basic Terms · 2.2 Kafka · 2.3 Kafka: Order, Groups, Offsets · 2.4 Kafka: Safety · 2.5 RabbitMQ
    - 2.6 Kafka or RabbitMQ · 2.7 When Processing Fails · 2.8 Consumer Lag · 2.9 Events Change Too
 3. [Observability](#3-observability)
-   - 3.1 Three Kinds of Signals · 3.2 Distributed Tracing · 3.3 Central Logs: ELK · 3.4 Metrics · 3.5 Health: Liveness and Readiness · 3.6 Alerts and Error Budgets · 3.7 The Trace ID and Threads
+   - 3.1 Three Kinds of Signals · 3.2 Distributed Tracing · 3.3 Central Logs: ELK · 3.4 Metrics · 3.5 Health: Liveness and Readiness · 3.6 Alerts and Error Budgets · 3.7 The Trace ID and Threads · 3.8 Linux Commands for a Broken Server
 4. [Docker](#4-docker)
    - 4.1 Container and Virtual Machine · 4.2 Images and Layers · 4.3 The Dockerfile · 4.4 `CMD` and `ENTRYPOINT`
    - 4.5 Multi-Stage Builds · 4.6 Commands · 4.7 Volumes and Networks · 4.8 Compose · 4.9 Java in a Container · 4.10 Security · 4.11 When a Container Does Not Work
@@ -812,6 +812,100 @@ try (var pool = Executors.newSingleThreadExecutor()) {
 ```
 
 In Spring, a `TaskDecorator` on the `ThreadPoolTaskExecutor` does this (`ContextPropagatingTaskDecorator` with Micrometer). For Kafka, the ID travels in the **headers** of the message.
+
+### 3.8 Linux Commands for a Broken Server
+
+*"The application is running on a Linux server and users report errors. What do you type?"* You do not have to be an administrator, but these commands should come without hesitation.
+
+**First an overview:**
+
+| Question | Command |
+|---|---|
+| Is the process running? | `ps aux \| grep java`, or `jps -l` |
+| Who is using the processor and memory? | `top` (or `htop`) |
+| Is the disk full? | `df -h`, then `du -sh * \| sort -h` |
+| How much memory is free? | `free -h` |
+| Who is listening on port 8080? | `ss -ltnp \| grep 8080`, or `lsof -i :8080` |
+| Does the application answer? | `curl -i http://localhost:8080/actuator/health` |
+| What does the service say? | `systemctl status hospital`, `journalctl -u hospital -n 100` |
+| Follow the log | `tail -f app.log` |
+| Stop politely / by force | `kill PID` / `kill -9 PID` |
+
+`kill` sends SIGTERM, and Spring Boot can finish its work. `kill -9` cannot be caught: open requests are lost. Use it only if nothing else works. Before that, take a thread dump with `jstack PID > threads.txt`, otherwise the evidence is gone.
+
+**Then the log file.** The following commands were really run, on this small file:
+
+```bash
+cat > app.log <<'LOG'
+09:00:01 INFO  [a1] GET /patients/7 200 35ms
+09:00:02 ERROR [b2] BedService - bed 7 is taken
+09:00:02 INFO  [b2] POST /admissions 409 12ms
+09:00:05 ERROR [c3] SignatureClient - Read timed out
+java.net.SocketTimeoutException: Read timed out
+    at com.hospital.SignatureClient.send(SignatureClient.java:42)
+09:00:05 INFO  [c3] POST /signatures 500 5003ms
+09:00:09 ERROR [d4] SignatureClient - Read timed out
+09:00:09 INFO  [d4] POST /signatures 500 5001ms
+09:00:12 INFO  [e5] GET /patients/8 200 28ms
+LOG
+echo "errors: $(grep -c ERROR app.log)"
+echo "--- which class how often"
+grep ERROR app.log | awk '{print $4}' | sort | uniq -c | sort -rn | sed 's/^ *//'
+echo "--- with one line before and two after"
+grep -B1 -A2 'c3. Sig' app.log
+echo "--- everything about one request"
+grep '\[b2\]' app.log
+echo "--- requests over one second"
+awk '$NF ~ /ms$/ { t=$NF; sub("ms","",t); if (t+0 > 1000) print $1, $5, $NF }' app.log
+```
+**Output**:
+```
+errors: 3
+--- which class how often
+2 SignatureClient
+1 BedService
+--- with one line before and two after
+09:00:02 INFO  [b2] POST /admissions 409 12ms
+09:00:05 ERROR [c3] SignatureClient - Read timed out
+java.net.SocketTimeoutException: Read timed out
+    at com.hospital.SignatureClient.send(SignatureClient.java:42)
+--- everything about one request
+09:00:02 ERROR [b2] BedService - bed 7 is taken
+09:00:02 INFO  [b2] POST /admissions 409 12ms
+--- requests over one second
+09:00:05 /signatures 5003ms
+09:00:09 /signatures 5001ms
+```
+
+**How to read the chain** in the second command: `grep` filters lines, `awk '{print $4}'` takes the fourth column, `sort` puts equal ones together, `uniq -c` counts them, `sort -rn` puts the largest number first. This one chain answers most questions about log files.
+
+| Command | Meaning |
+|---|---|
+| `grep -i`, `-v`, `-r`, `-n` | Ignore case, exclude, search in folders, show the line number |
+| `less app.log`, then `/ERROR`, `n`, `G` | Page through large files: search, next hit, end. Do **not** open them with an editor |
+| `zgrep ERROR app.log.gz` | Search in a compressed file |
+| `head -20`, `tail -200` | Beginning, end |
+| `find . -name "*.log" -mtime -1` | Files changed in the last 24 hours |
+| `chmod 640 file` | Rights: owner reads and writes, group reads, others nothing |
+| `cmd > file 2>&1` | Normal output and errors into one file |
+| `nohup cmd &` | Continues after logging out; for services, `systemd` is better |
+
+**The rights in numbers**: read 4, write 2, execute 1. So `640` = 4+2, 4, 0:
+
+```bash
+touch secret.conf script.sh
+chmod 640 secret.conf; chmod 755 script.sh
+ls -l secret.conf script.sh | awk '{print $1, $NF}' | tr -d '@'
+```
+**Output**:
+```
+-rwxr-xr-x script.sh
+-rw-r----- secret.conf
+```
+
+> **Interviewer**: The application no longer answers, but the process is still running. What do you do?
+>
+> **You**: First save the evidence, then restart. `curl` on the health address, `top` for processor and memory, `df -h`, because a full disk is a surprisingly frequent cause. Then two or three thread dumps with `jstack`, a few seconds apart. If all threads are waiting for the same thing, for example a database connection, I have found the cause. Only then do I restart.
 
 ---
 

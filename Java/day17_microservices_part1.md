@@ -12,7 +12,7 @@
    - 1.5 How to Cut: Bounded Contexts · 1.6 One Database per Service · 1.7 Strangler Fig · 1.8 The Fallacies and CAP · 1.9 Teams
 2. [Communication](#2-communication)
    - 2.1 Synchronous and Asynchronous · 2.2 REST, gRPC, Messaging · 2.3 The Price of a Chain · 2.4 Compatible Changes · 2.5 API Composition
-   - 2.6 A Local Copy, Kept Fresh by Events
+   - 2.6 A Local Copy, Kept Fresh by Events · 2.7 What Happens When You Open an Address
 3. [HTTP Clients in Spring](#3-http-clients-in-spring)
    - 3.1 Overview · 3.2 `RestTemplate` and `RestClient` · 3.3 Errors and Timeouts · 3.4 Declarative: `@HttpExchange` and Feign · 3.5 `WebClient`
    - 3.6 Interceptors · 3.7 Testing a Client · 3.8 Setting Up a Client in Boot
@@ -385,6 +385,107 @@ Asha Rao, patient 8
 | | Needs a first load and a plan for lost events |
 
 The patient service stays the **only owner**. The copy is never changed by billing itself.
+
+### 2.7 What Happens When You Open an Address
+
+*"You type `https://hospital.example/patients` and press Enter. What happens?"* This is one of the most popular opening questions, because each candidate can go as deep as they are able to.
+
+```
+ Browser                                                                        Server
+   │ 1 DNS:  hospital.example?  ──► resolver ──► 203.0.113.10
+   │ 2 TCP:  SYN ─────────────────────────────────────────────────────────────►  │
+   │         ◄───────────────────────────────────────────────────────── SYN-ACK  │
+   │         ACK ─────────────────────────────────────────────────────────────►  │   connection is open
+   │ 3 TLS:  which methods? certificate, common key ◄─────────────────────────►  │   from here on encrypted
+   │ 4 HTTP: GET /patients ───────────────────────────────────────────────────►  │ 5 load balancer → Tomcat
+   │         ◄──────────────────────────────────────────────── 200 OK + content  │   → filter → controller → database
+   │ 6 Browser shows the page and requests CSS, JavaScript and images
+```
+
+**Say it like this** (about 60 seconds):
+
+> "First the browser needs the IP address. It looks in its cache, then asks the DNS server. Then it opens a TCP connection to port 443, in three steps: SYN, SYN-ACK, ACK. With HTTPS, TLS follows: the server shows its certificate, the browser checks it, and both agree on a key. Only now does the HTTP request go out. On the server side, it usually meets a load balancer first, then our application: filter, controller, service, database. The response comes back with a status code, and the browser loads what else belongs to the page. The connection stays open for further requests."
+
+**HTTP is only text on a TCP connection.** This program speaks it by hand, without an HTTP client:
+
+```java
+var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+server.createContext("/patients", x -> {
+    byte[] b = "[\"Asha\"]".getBytes();
+    x.getResponseHeaders().add("Content-Type", "application/json");
+    x.sendResponseHeaders(200, b.length);
+    x.getResponseBody().write(b);
+    x.close();
+});
+server.start();
+try (var socket = new Socket("127.0.0.1", server.getAddress().getPort())) {              // the TCP connection
+    socket.getOutputStream().write("GET /patients HTTP/1.1\r\nHost: hospital.example\r\nConnection: close\r\n\r\n".getBytes());
+    for (String line : new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8).split("\r\n"))
+        if (!line.startsWith("Date")) System.out.println(line);
+}
+server.stop(0);
+```
+**Output**:
+```
+HTTP/1.1 200 OK
+Content-type: application/json
+Content-length: 8
+
+["Asha"]
+```
+
+The empty line separates the headers from the body.
+
+**The terms in one table**
+
+| Term | Meaning | Remember |
+|---|---|---|
+| IP address / port | Which computer / which program on it | 80 HTTP, 443 HTTPS, 1433 SQL Server, 3306 MySQL, 8080 Tomcat by default |
+| DNS | Name → address | The answer is stored for some time (TTL), so a change is not visible everywhere at once |
+| TCP | Connection; everything arrives, in the right order | HTTP/1.1, HTTP/2, databases |
+| UDP | Packets without a connection; fast, may get lost | DNS, video calls, basis of HTTP/3 |
+| TLS | Encryption + proof of who the server is | The S in HTTPS; SSL is the old name |
+| Certificate | Public key + name, signed by a trusted authority | Expires: a frequent reason for sudden failures |
+| Keep-alive | Use one connection for several requests | Opening costs several round trips, hence connection pools |
+| Proxy / reverse proxy | Stands in front of the clients / in front of the servers | Nginx, API gateway |
+
+| | HTTP/1.1 | HTTP/2 | HTTP/3 |
+|---|---|---|---|
+| Based on | TCP | TCP | QUIC over UDP |
+| Requests at the same time | One after another per connection | Many on one connection | Many, and a lost packet only stops its own stream |
+| Format | Text | Binary | Binary |
+
+**Reading errors correctly** – very useful in everyday work:
+
+```java
+String[] targets = {"127.0.0.1:1", "does-not-exist.invalid:80"};
+for (String t : targets) {
+    String[] p = t.split(":");
+    try (var s = new Socket()) {
+        s.connect(new InetSocketAddress(InetAddress.getByName(p[0]), Integer.parseInt(p[1])), 1000);
+        System.out.println(t + " ok");
+    }
+    catch (IOException e) { System.out.println(t + " → " + e.getClass().getSimpleName()); }
+}
+```
+**Output**:
+```
+127.0.0.1:1 → ConnectException
+does-not-exist.invalid:80 → UnknownHostException
+```
+
+| Exception | Step | Check |
+|---|---|---|
+| `UnknownHostException` | DNS | Name wrong? DNS or VPN? |
+| `ConnectException: Connection refused` | TCP | The computer is there, but nobody is listening on the port. Is the service running? |
+| `SocketTimeoutException: Connect timed out` | TCP | Firewall, wrong address |
+| `SSLHandshakeException` | TLS | Certificate expired or unknown |
+| `SocketTimeoutException: Read timed out` | HTTP | Connected, but the answer takes too long |
+| 502 / 503 / 504 | Behind the proxy | Bad answer / no instance / too slow |
+
+> **Interviewer**: The application cannot reach the database. How do you proceed?
+>
+> **You**: Along these steps. Is the name resolved? Is the port reachable from **this** server? If so, the network is fine, and I look at the login, the certificate and the connection pool. The exception usually already tells me at which step it stopped.
 
 ---
 

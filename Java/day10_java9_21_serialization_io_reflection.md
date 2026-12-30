@@ -33,6 +33,7 @@
    - 5.4 Virtual Threads
    - 5.5 Migrating a Project From Java 8 to 17 or 21
    - 5.6 One Problem, Three Java Versions
+   - 5.7 Java 22 to 25 in Brief
 6. [Serialization](#6-serialization)
    - 6.1 The Basics · 6.2 serialVersionUID · 6.3 Inheritance · 6.4 Customising
    - 6.5 Externalizable · 6.6 Proxy Pattern · 6.7 Security · 6.8 Shared References and Cycles
@@ -646,6 +647,16 @@ Pair[k=bbb, v=3]
 true
 ```
 
+**Removed: Nashorn.** Java 8 brought *Nashorn*, an engine that runs JavaScript inside the JVM (`new ScriptEngineManager().getEngineByName("nashorn")`). It was deprecated in 11 and **removed in 15**. Whoever still needs it uses GraalVM JavaScript or the separate Nashorn library. On Java 21, the call simply returns `null`:
+
+```java
+System.out.println(new javax.script.ScriptEngineManager().getEngineByName("nashorn"));
+```
+**Output**:
+```
+null
+```
+
 | Preview, incubator, final | What it means |
 |---|---|
 | **Preview** | Complete but may change; needs `--enable-preview`. Never use it in production |
@@ -893,6 +904,117 @@ System.out.println(Stream.of(new Room(2, 2500), new Medicine(40, 5), new Scan("M
 | Forgotten type | Silent bug: charged 0 | Silent bug | **Compile error** |
 
 The last row is the argument that convinces a team lead: the compiler finds a billing bug that a test might miss.
+
+### 5.7 Java 22 to 25 in Brief
+
+Java 25 is the LTS version after 21. The examples in this section were run on **Java 25**; they do not compile on 21.
+
+| Version | Final since then | In one sentence |
+|---|---|---|
+| **22** | Unnamed variables `_` | A name for "I do not need this" |
+| **24** | Stream gatherers | Write your own intermediate operations, for example windows |
+| **24** | Virtual threads and `synchronized` | Blocking in a `synchronized` block no longer pins the carrier thread |
+| **25** | Compact source files, instance `main` | A program without a class around it |
+| **25** | Module import declarations | `import module java.base;` |
+| **25** | Flexible constructor bodies | Statements **before** `super(…)` |
+| **25** | Scoped values | A safer relative of `ThreadLocal` for many virtual threads |
+| **25** | Compact object headers | Smaller objects; switched on with a JVM option |
+
+Still a preview in 25: *structured concurrency* and primitive types in patterns. Do not present them as finished.
+
+**A complete file `Bed.java`**, started with `java Bed.java`:
+
+```java
+void main() {                                              // no class, no public static, no String[]
+    var beds = List.of("ICU-1", "ICU-2", "ER-1");          // java.util is imported automatically here
+    IO.println("beds: " + beds.size());
+}
+```
+**Output**:
+```
+beds: 3
+```
+
+**Underscore, module import and gatherers:**
+
+```java
+import module java.base;                                    // 25: all packages of the module at once
+
+record Visit(String name, String ward, int bill) { }
+
+void main() {
+    var visits = List.of(new Visit("Asha", "ICU", 900), new Visit("Ravi", "ER", 300),
+            new Visit("Mia", "ICU", 500));
+
+    int count = 0;
+    for (Visit _ : visits) count++;                         // 22: "_" for a variable that nobody needs
+    IO.println(count);
+
+    Object o = visits.getFirst();
+    if (o instanceof Visit(var name, _, _)) IO.println(name);
+    try { Integer.parseInt("x"); } catch (NumberFormatException _) { IO.println("not a number"); }
+
+    // 24: own intermediate steps
+    IO.println(Stream.of(1, 2, 3, 4, 5).gather(Gatherers.windowFixed(2)).toList());
+    IO.println(Stream.of(1, 2, 3, 4).gather(Gatherers.windowSliding(3)).toList());
+}
+```
+**Output**:
+```
+3
+Asha
+not a number
+[[1, 2], [3, 4], [5]]
+[[1, 2, 3], [2, 3, 4]]
+```
+
+**Check before `super()`**: until now, the check had to be hidden in a static helper method, or it only came after the superclass had already done its work.
+
+```java
+class Person { Person(String name) { IO.println("created: " + name); } }
+class Patient extends Person {
+    Patient(String name) {
+        // before super()
+        if (name == null || name.isBlank()) throw new IllegalArgumentException("name is missing");
+        super(name.strip());
+    }
+}
+void main() {
+    new Patient("  Asha ");
+    try { new Patient(" "); } catch (IllegalArgumentException e) { IO.println(e.getMessage()); }
+}
+```
+**Output**:
+```
+created: Asha
+name is missing
+```
+
+**Scoped values** are set for one block and cannot be changed inside. After the block they are gone, so nobody can forget `remove()`:
+
+```java
+static final ScopedValue<String> USER = ScopedValue.newInstance();
+void save() { IO.println("saved by " + USER.get()); }
+void main() {
+    ScopedValue.where(USER, "asha").run(() -> {
+        save();
+        ScopedValue.where(USER, "system").run(this::save);   // only inside this block
+        save();
+    });
+    IO.println("outside: " + USER.isBound());
+}
+```
+**Output**:
+```
+saved by asha
+saved by system
+saved by asha
+outside: false
+```
+
+> **Interviewer**: Would you move from 21 to 25?
+>
+> **You**: Yes, but without hurry. Both are LTS versions. The step from 21 to 25 is small compared with the one from 8 to 17. First I would check whether our build tool and libraries support 25, then run the tests, and only later use the new language features.
 
 ---
 

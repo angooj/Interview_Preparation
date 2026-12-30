@@ -8,7 +8,7 @@
 ## 📑 Table of Contents
 
 1. [Why Spring Boot](#1-why-spring-boot)
-   - 1.1 Before and After · 1.2 Starters · 1.3 Boot 2, 3 and 4
+   - 1.1 Before and After · 1.2 Starters · 1.3 Boot 2, 3 and 4 · 1.4 What Changes With Boot 4
 2. [How Auto-Configuration Works](#2-how-auto-configuration-works)
    - 2.1 `@SpringBootApplication` · 2.2 The Mechanism · 2.3 The Conditions
    - 2.4 Write Your Own · 2.5 See What Was Configured · 2.6 What `run()` Does
@@ -143,6 +143,24 @@ spring-boot-starter-web
 **How would you migrate from Boot 2 to 3?** First go to 2.7 and remove everything that is deprecated. Move to Java 17. Then change to Boot 3, replace `javax.*` with `jakarta.*` (the tool OpenRewrite can do it), rewrite the security configuration, and check every third-party library for a Jakarta version. `spring-boot-properties-migrator` reports renamed properties.
 
 `javax.sql` and `javax.crypto` do **not** change. They belong to the JDK and not to Jakarta EE.
+
+### 1.4 What Changes With Boot 4
+
+Boot 4 was not run here. You should know the direction and be able to say what makes the move expensive:
+
+| Topic | Change | Consequence for a project |
+|---|---|---|
+| Base | Spring Framework 7, Jakarta EE 11, Servlet 6.1; Java 17 is still the minimum | Check the application server and libraries |
+| JSON | **Jackson 3**: packages move from `com.fasterxml.jackson` to `tools.jackson` (the annotations stay) | Own serializers and `ObjectMapper` configurations must be adapted |
+| Tests | `@MockBean` and `@SpyBean` are **removed** | Use `@MockitoBean` and `@MockitoSpyBean` (available since 3.4) |
+| Server | No support for Undertow | Tomcat or Jetty |
+| Structure | The large auto-configuration JAR is divided into smaller modules | Sometimes an additional starter is needed |
+| Web | Built-in support for API versions, for example `@GetMapping(path = "/patients", version = "1.1")` | Own solutions with paths or headers can become unnecessary |
+| Old things | Everything that was deprecated in Boot 3 is gone | First remove all warnings in 3.5 |
+
+> **Interviewer**: Your project is on Boot 3.3. How do you get to 4?
+>
+> **You**: In two steps. First to the latest 3.x version, and there I remove every deprecation warning. That is possible in small pieces and can be released each time. Only then the jump to 4. I expect the most work with Jackson and with libraries that do not support Framework 7 yet. The tests tell me whether the JSON still looks the same.
 
 ---
 

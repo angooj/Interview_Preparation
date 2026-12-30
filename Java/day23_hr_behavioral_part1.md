@@ -14,7 +14,7 @@
    - 2.1 Structure · 2.2 Three Lengths · 2.3 How Long Is Two Minutes? · 2.4 Good and Bad Sentences · 2.5 Adapt It to the Position · 2.6 Does the Résumé Fit?
 3. [The 19 Questions](#3-the-19-questions)
    - 3.1 – 3.5 About You and the Change · 3.6 – 3.10 Strengths, Weaknesses, Successes · 3.11 – 3.15 How You Work · 3.16 – 3.19 Conditions and Your Questions
-   - 3.20 Thirteen More Questions in Brief
+   - 3.20 Thirteen More Questions in Brief · 3.21 "How Do You Use AI Tools in Your Work?"
 4. [Salary Negotiation](#4-salary-negotiation)
    - 4.1 Preparation · 4.2 Understand the CTC · 4.3 Your Three Numbers · 4.4 Scripts · 4.5 After the Offer · 4.6 Counter-Offers · 4.7 Resigning Well · 4.8 When You Are Asked Too Early
 5. [SDLC Models](#5-sdlc-models)
@@ -982,6 +982,63 @@ Prepare five and ask two or three, because some will be answered during the inte
 3. `____`
 
 Exactly these three you should practise aloud first.
+
+### 3.21 "How Do You Use AI Tools in Your Work?"
+
+The question is asked more and more often, by developers as well as by HR. **They want to know** whether you work with such tools, whether you **check** the results, and whether you handle confidential data responsibly.
+
+| ❌ | Why | ✅ |
+|---|---|---|
+| "I don't use that." | Sounds like refusal | "I have not used it in the project, because it is not permitted there. Privately, I tried `____`." |
+| "It writes most of my code." | Who understands it, then? | "It gives me a first version. I decide what stays." |
+| "I copy the error message into it." | With patient data in it? | "I describe the problem without names and data." |
+
+**Structure**: what for – how do I check – where is my limit.
+
+> "I mainly use it for three things: `____`, for example a first draft of unit tests, explanations of code that I don't know, and regular expressions. I read every line before it goes into the project, and I run the tests. If I can't explain it in the review, it doesn't go in. I follow the rules of the client: no patient data and no internal code in tools that have not been approved."
+
+*Only say what is true for you. If you use no such tool, say so and say what you would try first.*
+
+**The usual follow-up questions**
+
+> **Interviewer**: Has such a tool ever been wrong?
+>
+> **You**: Yes. *(Your own example: `____`. Typical: a method that does not exist, an old version of a library, or a query that ignores `NULL`.)* I noticed it because `____`.
+>
+> **Interviewer**: Are you afraid that it will replace developers?
+>
+> **You**: It takes over writing, not deciding. Somebody has to understand what the department needs, notice that a requirement contradicts another one, and answer for it when something goes wrong. I think that people who can check results well become more important.
+>
+> **Interviewer**: Would you use one in this interview?
+>
+> **You**: Only if you allow it. I would then say aloud what I ask and what I change in the answer.
+
+**During an online test or interview**, using such a tool secretly is cheating. Many tests record the screen and the camera, and in the next round you would have to explain the solution.
+
+**A small exercise**: this method was "generated". It looks good. What is wrong with it?
+
+```java
+class Generated {                                                       // "returns the average stay in days"
+    static double average(List<Integer> days) {
+        int sum = 0;
+        for (int d : days) sum += d;
+        return sum / days.size();
+    }
+}
+System.out.println(Generated.average(List.of(1, 2)));
+try {
+    Generated.average(List.of());
+} catch (ArithmeticException e) { System.out.println("empty list: " + e.getMessage()); }
+System.out.println(Stream.of(1, 2).mapToInt(d -> d).average().orElse(0));  // checked and corrected
+```
+**Output**:
+```
+1.0
+empty list: / by zero
+1.5
+```
+
+Integer division and the empty list: exactly the kind of mistakes that you only find by testing the edge cases yourself.
 
 ---
 

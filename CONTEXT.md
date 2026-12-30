@@ -40,6 +40,7 @@ Interview_Preparation/
 ├── CONTEXT.md                         ← This file
 ├── init.md                            ← Full generation guide & decision log
 ├── Java/
+│   ├── day00_online_assessment.md     ← Bonus: round 1 (MCQs, aptitude, coding)
 │   ├── day01_java_basics_oop.md
 │   ├── day02_strings_wrappers_enums.md
 │   ├── day03_exceptions_object_class.md
@@ -87,6 +88,7 @@ The master roadmap is at: `README.md` in the repo root.
 
 | Day | Topics |
 |-----|--------|
+| 0 (bonus) | Online Assessment — strategy, technical MCQs, aptitude, coding tasks, complete mock |
 | 1 | Java Basics (JDK/JRE/JVM, Data Types, Operators, Control Flow, Arrays, Packages) + OOP (4 Pillars, Object Class, Relationships, Keywords, Constructors, Memory Model) |
 | 2 | Strings (Pool, immutability, StringBuilder, all methods), Wrapper Classes (autoboxing, Integer cache), Enums (advanced), Inner Classes (all 4 types) |
 | 3 | Exception Handling (hierarchy, try-catch-finally, throw/throws, multi-catch, try-with-resources, custom exceptions, best practices) + Object Class (all 11 methods, equals/hashCode contract, clone) |
@@ -213,7 +215,8 @@ Format: `**Q1 🟢: What is...?**`
 
 | File | Status | Lines | Questions |
 |------|--------|-------|-----------|
-| `day01_java_basics_oop.md` | ✅ Done | ~3,441 | 65 |
+| `day00_online_assessment.md` | ✅ Done | ~3,516 | 57 + 166 MCQs |
+| `day01_java_basics_oop.md` | ✅ Done | ~3,481 | 65 |
 | `day02_strings_wrappers_enums.md` | ✅ Done | ~3,213 | 55 |
 | `day03_exceptions_object_class.md` | ✅ Done | ~3,046 | 55 |
 | `day04_collections_part1.md` | ✅ Done | ~3,064 | 65 |
@@ -222,20 +225,20 @@ Format: `**Q1 🟢: What is...?**`
 | `day07_concurrency_api.md` | ✅ Done | ~3,142 | 65 |
 | `day08_java8_lambda_streams.md` | ✅ Done | ~3,011 | 62 |
 | `day09_java8_optional_datetime_interfaces.md` | ✅ Done | ~3,002 | 60 |
-| `day10_java9_21_serialization_io_reflection.md` | ✅ Done | ~3,026 | 60 |
+| `day10_java9_21_serialization_io_reflection.md` | ✅ Done | ~3,148 | 60 |
 | `day11_sql_fundamentals_joins.md` | ✅ Done | ~3,015 | 58 |
-| `day12_sql_advanced.md` | ✅ Done | ~3,011 | 63 |
+| `day12_sql_advanced.md` | ✅ Done | ~3,053 | 63 |
 | `day13_spring_core.md` | ✅ Done | ~3,003 | 59 |
-| `day14_spring_boot_mvc.md` | ✅ Done | ~3,003 | 63 |
+| `day14_spring_boot_mvc.md` | ✅ Done | ~3,021 | 63 |
 | `day15_spring_data_jpa_transactions.md` | ✅ Done | ~3,002 | 59 |
 | `day16_rest_security_testing.md` | ✅ Done | ~3,026 | 55 |
-| `day17_microservices_part1.md` | ✅ Done | ~3,006 | 60 |
-| `day18_microservices_part2_docker_git.md` | ✅ Done | ~3,008 | 63 |
-| `day19_dsa_part1.md` | ✅ Done | ~3,335 | 57 |
+| `day17_microservices_part1.md` | ✅ Done | ~3,107 | 60 |
+| `day18_microservices_part2_docker_git.md` | ✅ Done | ~3,102 | 63 |
+| `day19_dsa_part1.md` | ✅ Done | ~3,478 | 57 |
 | `day20_dsa_part2.md` | ✅ Done | ~3,145 | 56 |
 | `day21_design_patterns.md` | ✅ Done | ~3,008 | 57 |
-| `day22_solid_system_design.md` | ✅ Done | ~3,001 | 60 |
-| `day23_hr_behavioral_part1.md` | ✅ Done | ~3,004 | 64 |
+| `day22_solid_system_design.md` | ✅ Done | ~3,163 | 60 |
+| `day23_hr_behavioral_part1.md` | ✅ Done | ~3,061 | 64 |
 | `day24_hr_behavioral_part2.md` | ✅ Done | ~3,008 | 63 |
 | `day25_mock_interview_1.md` | ✅ Done | ~3,001 | 56 |
 | `day26_mock_interview_2.md` | ✅ Done | ~3,119 | 56 |
