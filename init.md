@@ -274,12 +274,12 @@ Every question title MUST have exactly one label:
 
 | Day | Topics | Status |
 |-----|--------|--------|
-| 13 | **Spring Core**: IoC/DI (constructor/setter/field injection), ApplicationContext, Bean lifecycle, Bean scopes (singleton/prototype/request/session), @Component/@Service/@Repository/@Controller, @Autowired, @Qualifier, @Primary, @Configuration/@Bean, @Value, @PropertySource, profiles, AOP basics (aspect/advice/pointcut/joinpoint) | ❌ Pending |
-| 14 | **Spring Boot + Spring MVC**: Auto-configuration, starter dependencies, application.properties/yml, embedded server, @SpringBootApplication, @RestController vs @Controller, @RequestMapping/@GetMapping/@PostMapping, @RequestBody/@ResponseBody, @PathVariable/@RequestParam, ResponseEntity, @Valid + validation annotations, exception handling (@ControllerAdvice/@ExceptionHandler), actuator, DevTools, DispatcherServlet flow, filters vs interceptors | ❌ Pending |
-| 15 | **Spring Data JPA + Hibernate**: ORM concept, JPA vs Hibernate, Entity mapping (@Entity/@Table/@Id/@GeneratedValue/@Column), relationships (@OneToOne/@OneToMany/@ManyToOne/@ManyToMany), cascade types, fetch types (LAZY vs EAGER), N+1 problem + solutions, JPQL vs native query, @Query, derived query methods, pagination (Pageable), auditing (@CreatedDate/@LastModifiedDate), @Transactional (propagation, isolation, rollback), caching (first-level/second-level) | ❌ Pending |
-| 16 | **REST API Design + Spring Security + Testing**: REST principles (stateless, resource-based, HTTP methods, status codes), REST best practices (naming, versioning, pagination, HATEOAS), Spring Security (authentication vs authorization, filters, JWT flow, @PreAuthorize, CORS), Testing (JUnit 5, Mockito, MockMvc), Caching, Scheduling, @Async, Logging, Swagger, Postman | ❌ Pending |
-| 17 | **Microservices Part 1**: Monolith vs Microservices, 12-factor app, service discovery (Eureka), API Gateway (Spring Cloud Gateway), load balancing (Spring Cloud LoadBalancer), circuit breaker (Resilience4j), config server, inter-service communication (RestTemplate/RestClient/WebClient/Feign), Maven | ❌ Pending |
-| 18 | **Microservices Part 2**: Saga pattern, CQRS, event sourcing, distributed transactions, messaging (Kafka/RabbitMQ basics), distributed tracing (Micrometer Tracing/Zipkin), centralized logging (ELK), containerization (Docker basics), orchestration (Kubernetes basics), health checks, CI/CD, Git | ❌ Pending |
+| 13 | **Spring Core**: IoC/DI (constructor/setter/field injection), ApplicationContext, Bean lifecycle, Bean scopes (singleton/prototype/request/session), @Component/@Service/@Repository/@Controller, @Autowired, @Qualifier, @Primary, @Configuration/@Bean, @Value, @PropertySource, profiles, AOP basics (aspect/advice/pointcut/joinpoint) | ✅ Done |
+| 14 | **Spring Boot + Spring MVC**: Auto-configuration, starter dependencies, application.properties/yml, embedded server, @SpringBootApplication, @RestController vs @Controller, @RequestMapping/@GetMapping/@PostMapping, @RequestBody/@ResponseBody, @PathVariable/@RequestParam, ResponseEntity, @Valid + validation annotations, exception handling (@ControllerAdvice/@ExceptionHandler), actuator, DevTools, DispatcherServlet flow, filters vs interceptors | ✅ Done |
+| 15 | **Spring Data JPA + Hibernate**: ORM concept, JPA vs Hibernate, Entity mapping (@Entity/@Table/@Id/@GeneratedValue/@Column), relationships (@OneToOne/@OneToMany/@ManyToOne/@ManyToMany), cascade types, fetch types (LAZY vs EAGER), N+1 problem + solutions, JPQL vs native query, @Query, derived query methods, pagination (Pageable), auditing (@CreatedDate/@LastModifiedDate), @Transactional (propagation, isolation, rollback), caching (first-level/second-level) | ✅ Done |
+| 16 | **REST API Design + Spring Security + Testing**: REST principles (stateless, resource-based, HTTP methods, status codes), REST best practices (naming, versioning, pagination, HATEOAS), Spring Security (authentication vs authorization, filters, JWT flow, @PreAuthorize, CORS), Testing (JUnit 5, Mockito, MockMvc), Caching, Scheduling, @Async, Logging, Swagger, Postman | ✅ Done |
+| 17 | **Microservices Part 1**: Monolith vs Microservices, 12-factor app, service discovery (Eureka), API Gateway (Spring Cloud Gateway), load balancing (Spring Cloud LoadBalancer), circuit breaker (Resilience4j), config server, inter-service communication (RestTemplate/RestClient/WebClient/Feign), Maven | ✅ Done |
+| 18 | **Microservices Part 2**: Saga pattern, CQRS, event sourcing, distributed transactions, messaging (Kafka/RabbitMQ basics), distributed tracing (Micrometer Tracing/Zipkin), centralized logging (ELK), containerization (Docker basics), orchestration (Kubernetes basics), health checks, CI/CD, Git | ✅ Done |
 
 ### Week 4: DSA, Design Patterns, System Design, HR
 
@@ -328,6 +328,12 @@ Every question title MUST have exactly one label:
 | `day10_java9_21_serialization_io_reflection.md` | ~3,026 | 60 (🟢🟡🔴) | Java 9–21 (modules, var, records, sealed types, pattern switch, sequenced collections, migration), Serialization (serialVersionUID, readResolve, Externalizable, proxy pattern, security), I/O and NIO (charsets, buffers, CSV import), Reflection (dynamic proxies, generics), Annotations (custom, repeatable, mini test runner), Reference types, 10 Common Mistakes |
 | `day11_sql_fundamentals_joins.md` | ~3,015 | 58 (🟢🟡🔴) | DDL/DML/DCL/TCL, constraints, schema design workshop, order of execution, NULL logic, grouping and conditional aggregation, all joins (ON vs WHERE, row multiplication), subqueries, EXISTS/IN/NOT IN trap, set operations, classic queries, hospital/timesheet/stock workshops, JDBC, 10 Common Mistakes |
 | `day12_sql_advanced.md` | ~3,011 | 63 (🟢🟡🔴) | CTEs and recursion, window functions (frames, gaps and islands), indexes, execution plans and tuning workshop, stored procedures/functions/triggers/cursors, T-SQL vs PL/SQL, normalization 1NF–5NF, isolation levels, locking and deadlocks, temp tables, MERGE, PIVOT, views, 10 Common Mistakes |
+| `day13_spring_core.md` | ~3,003 | 59 (🟢🟡🔴) | IoC and DI (all injection types), ApplicationContext vs BeanFactory, bean lifecycle and scopes, stereotypes, wiring and circular dependencies, Java configuration, properties, profiles, events, AOP (advice, pointcuts, JDK vs CGLIB proxies, self-invocation), a mini container built by hand, 10 Common Mistakes |
+| `day14_spring_boot_mvc.md` | ~3,003 | 63 (🟢🟡🔴) | Auto-configuration, starters, configuration properties, embedded server, request flow through DispatcherServlet, controllers, binding, validation, exception handling with ProblemDetail, filters vs interceptors, content negotiation, 10 Common Mistakes |
+| `day15_spring_data_jpa_transactions.md` | ~3,002 | 59 (🟢🟡🔴) | JPA vs Hibernate, mapping, relationships, entity states, cascade, LAZY vs EAGER, N+1 and its solutions, JPQL, derived queries, pagination, Specifications, caching, optimistic and pessimistic locking, @Transactional (propagation, isolation, rollback rules, proxy traps), 10 Common Mistakes |
+| `day16_rest_security_testing.md` | ~3,026 | 55 (🟢🟡🔴) | REST design (status codes, versioning, pagination, idempotency), Spring Security filter chain, JWT, method security, CORS and CSRF, JUnit 5, Mockito, MockMvc, caching, scheduling, async, logging, API documentation, Postman, 10 Common Mistakes |
+| `day17_microservices_part1.md` | ~3,006 | 60 (🟢🟡🔴) | Monolith vs microservices, 12-factor app, CAP, API gateway, service discovery, load balancing, Resilience4j patterns, configuration, communication styles, Maven (lifecycle, scopes, conflicts, multi-module), 10 Common Mistakes |
+| `day18_microservices_part2_docker_git.md` | ~3,008 | 63 (🟢🟡🔴) | Saga, outbox, CQRS, event sourcing, Kafka vs RabbitMQ, tracing, ELK, health probes, Docker, Compose, Kubernetes basics, CI/CD, Git (merge, rebase, reset, reflog, bisect, branching strategies), complete hospital architecture workshop, 10 Common Mistakes |
 | `project_story_bank.md` | ~440 | — | 25+ ready-to-use interview stories mapping technical topics to Healthcare/Timesheet/Supply Chain projects, 5 STAR behavioral stories, Quick topic-to-story reference card |
 
 ---
@@ -404,23 +410,25 @@ Notice: detailed explanation, ASCII bit visualization, interview tip, explains t
 
 ## PART 10: NEXT STEPS
 
-**The next day to generate is Day 13**. Topics from the roadmap (Spring Core):
-- IoC and dependency injection: constructor, setter and field injection, and why constructor injection is preferred
-- `ApplicationContext` vs `BeanFactory`, bean lifecycle, bean scopes (singleton, prototype, request, session)
-- Stereotypes: `@Component`, `@Service`, `@Repository`, `@Controller`
-- Wiring: `@Autowired`, `@Qualifier`, `@Primary`, circular dependencies
-- Configuration: `@Configuration`/`@Bean`, `@Value`, `@PropertySource`, profiles
-- AOP: aspect, advice types, pointcut, join point, proxies (JDK vs CGLIB), self-invocation
+**The next day to generate is Day 19**. Topics from the roadmap (DSA Part 1):
+- Time and space complexity: Big O, best/average/worst case, amortized analysis
+- Arrays: traversal, two pointers, sliding window, Kadane's algorithm, prefix sums
+- Strings: reverse, palindrome, anagram, longest substring without repeating characters
+- Linked list: insert, delete, reverse, find the middle, detect a cycle, merge two sorted lists
+- Stack: implementation, balanced parentheses, next greater element, min stack
+- Stretch: recursion and backtracking, bit manipulation
 
-After Day 13, proceed sequentially: Day 14 (Spring Boot + Spring MVC), Day 15 (Spring Data JPA + Hibernate + Transactions), Day 16 (REST + Spring Security + Testing), Day 17–18 (Microservices), etc.
+See `README.md` (Day 19) for the full list. After Day 19, proceed sequentially: Day 20 (DSA Part 2), Day 21 (Design Patterns), Day 22 (System Design + SOLID), Day 23–24 (HR + Behavioral), Day 25–30 (Mocks and Revision).
 
-**Conventions set in Days 8–12** (keep them):
+**Conventions set in Days 8–18** (keep them):
 - Every output block comes from really running the code. Java outputs were checked on Java 21 and 23. SQL results come from an equivalent standard query, because the T-SQL itself was not run on SQL Server
 - SQL days share one small practice database (`employees`, `departments`, `projects`, `assignments`, `patients`, `visits`), described in Day 11 §1.2 and §9.1
 - "From Your Project" tips never tell the reader to claim work that they did not do
+- Spring days (13–18) use the packages and examples of a hospital (`Patient`, `Ward`, `Admission`). The code ran on Java 21 with Spring Boot 3.3 (Day 16: Spring Boot 3.1), and database examples on MySQL
+- What was not run is only shown as configuration or code without an output block: Spring Cloud, Resilience4j, Kafka, RabbitMQ, `docker build`/`run`, Kubernetes, Jenkins
 
 ---
 
 > **END OF INIT.md**
 > This file contains everything needed to continue generating interview preparation materials.
-> Any AI reading this should produce content identical in quality, format, and depth to Days 1-12.
+> Any AI reading this should produce content identical in quality, format, and depth to Days 1-18.
